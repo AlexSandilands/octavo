@@ -17,6 +17,7 @@ import {
   type VersionReason,
 } from "@/lib/issue-versions";
 import type { Tx } from "./asset-cleanup";
+import { binRemovedPages } from "./page-bin";
 
 // Draft version history (aboard #51). Versions are taken by the server inside
 // every content write, never asked for by the editor, so an editor opened
@@ -157,6 +158,12 @@ export async function saveContentKeepingVersions(
       after: countContent(content),
     });
     if (reason) await keepCurrent(tx, id, reason, issue.counts, now);
+    await binRemovedPages(
+      tx,
+      id,
+      content.pages.map((p) => p.id),
+      now,
+    );
 
     return { ok: true, revision: await writeContent(tx, id, content) };
   });
@@ -252,7 +259,14 @@ export async function restoreVersion(
     };
     const unlinkedLogos = await unlinkMissingLogos(tx, content);
 
-    await keepCurrent(tx, issueId, "before-restore", issue.counts, new Date());
+    const now = new Date();
+    await keepCurrent(tx, issueId, "before-restore", issue.counts, now);
+    await binRemovedPages(
+      tx,
+      issueId,
+      content.pages.map((p) => p.id),
+      now,
+    );
     return {
       ok: true,
       revision: await writeContent(tx, issueId, content),
