@@ -23,6 +23,7 @@
 import { z } from "zod";
 import { externalHref } from "./rich-text";
 import { cleanPaint, type TextPaint } from "./text-paint";
+import { cleanBulletAttrs, type BulletListAttrs } from "./bullets";
 
 // Caps. Far above anything a real body-text block needs; they exist so a bad
 // save can't persist an unbounded document. The total-chars/-nodes refine is the
@@ -51,7 +52,13 @@ export type HardBreak = { type: "hardBreak" };
 export type RichInline = RichTextNode | HardBreak;
 export type Paragraph = { type: "paragraph"; content?: RichInline[] };
 export type ListItem = { type: "listItem"; content: RichBlock[] };
-export type BulletList = { type: "bulletList"; content: ListItem[] };
+// Content v13: a bullet list's own bullet and size (bullets.ts). Absent on
+// every list before it, and read as the browser's disc.
+export type BulletList = {
+  type: "bulletList";
+  attrs?: BulletListAttrs;
+  content: ListItem[];
+};
 export type OrderedList = { type: "orderedList"; content: ListItem[] };
 export type RichBlock = Paragraph | BulletList | OrderedList;
 export type RichDoc = { type: "doc"; content: RichBlock[] };
@@ -149,10 +156,18 @@ function buildLists() {
       type: z.literal("listItem"),
       content: z.array(itemContent).min(1).max(MAX_ITEM_CONTENT),
     });
-    bullet = z.object({
-      type: z.literal("bulletList"),
-      content: z.array(listItem).min(1).max(MAX_LIST_ITEMS),
-    });
+    // Tiptap serialises unset attrs as null; cleanBulletAttrs keeps only
+    // valid ones and omits `attrs` when none is left.
+    bullet = z
+      .object({
+        type: z.literal("bulletList"),
+        attrs: z.unknown().optional(),
+        content: z.array(listItem).min(1).max(MAX_LIST_ITEMS),
+      })
+      .transform(({ attrs, ...list }) => {
+        const clean = cleanBulletAttrs(attrs);
+        return clean ? { ...list, attrs: clean } : list;
+      });
     ordered = z.object({
       type: z.literal("orderedList"),
       content: z.array(listItem).min(1).max(MAX_LIST_ITEMS),

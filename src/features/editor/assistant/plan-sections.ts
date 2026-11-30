@@ -1,3 +1,5 @@
+import { carryBullets } from "@/lib/rich-text-bullets";
+import type { BulletListAttrs } from "@/lib/bullets";
 import {
   MAX_PAGES,
   blockSchema,
@@ -57,6 +59,7 @@ function sectionBlocks(
   photos: ReadonlySet<string>,
   notes: string[],
   size?: TextSize,
+  bullet?: BulletListAttrs,
 ): Block[] {
   const ok = (block: Block) => valid(block, section);
   const heading = (title: string, level: "main" | "section" | "paragraph") =>
@@ -92,7 +95,7 @@ function sectionBlocks(
   const markdown = (md: string): RichBlock[] => {
     const result = markdownToDoc(md);
     notes.push(...result.notes.map((n) => `in "${section.headline}", ${n}`));
-    return richDocBlocks(result.doc);
+    return richDocBlocks(carryBullets(undefined, result.doc, bullet));
   };
   if (section.standfirst?.trim())
     blocks.push(ok(textOf(markdown(section.standfirst), size)));
@@ -163,7 +166,7 @@ export async function placePlan(
     );
   const notes: string[] = [];
   const built = plan.sections.map((s) =>
-    sectionBlocks(s, ctx.photos, notes, ctx.defaultTextSize),
+    sectionBlocks(s, ctx.photos, notes, ctx.defaultTextSize, ctx.defaultBullet),
   );
 
   let pages = ctx.pages;

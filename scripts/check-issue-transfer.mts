@@ -34,11 +34,13 @@ const imageIds = [
   "img-poster",
   "img-logo",
   "img-bare",
+  "img-bullet",
 ];
 
 // Every image-bearing use the content model has, in one document: an image
 // block, a montage slide, a video poster, a cover logo that names a library
-// logo, and a cover logo that carries only its own artwork.
+// logo, a cover logo that carries only its own artwork, and (content v13) a
+// list's picture bullet.
 function everyUse(): IssueContent {
   return {
     version: CONTENT_VERSION,
@@ -112,6 +114,33 @@ function everyUse(): IssueContent {
             width: 100,
           },
           { id: "b-sponsor", type: "sponsor", sponsorId: "sp-1", name: "" },
+          {
+            id: "b-list",
+            type: "text",
+            text: {
+              type: "doc",
+              content: [
+                {
+                  type: "bulletList",
+                  attrs: {
+                    bullet: { kind: "image", imageId: "img-bullet", scale: 90 },
+                    size: "l",
+                  },
+                  content: [
+                    {
+                      type: "listItem",
+                      content: [
+                        {
+                          type: "paragraph",
+                          content: [{ type: "text", text: "Boules" }],
+                        },
+                      ],
+                    },
+                  ],
+                },
+              ],
+            },
+          },
         ],
       },
     ],
@@ -215,6 +244,29 @@ ok(
   ok(
     collectImageIds(rewritten).length === collected.length,
     "the rewritten document references exactly as many images",
+  );
+}
+
+{
+  // A picture bullet whose image the bundle doesn't supply: the list stays,
+  // drawn with the disc, keeps its size, and the image is reported cleared.
+  const manifest = manifestFor(source);
+  manifest.images = manifest.images.filter((i) => i.id !== "img-bullet");
+  const { result } = resolve(source, EMPTY, manifest);
+  if (!result.ok) throw new Error("resolution refused");
+  const page = result.bundle.issues[0]!.content.pages[1]!;
+  const list = page.blocks.find((b) => b.id === "b-list");
+  const attrs =
+    list?.type === "text" && typeof list.text !== "string"
+      ? (list.text.content[0] as { attrs?: unknown }).attrs
+      : "missing";
+  ok(
+    JSON.stringify(attrs) === '{"size":"l"}',
+    "an unbundled picture bullet drops to the disc and keeps its size",
+  );
+  ok(
+    result.bundle.cleared.some((c) => c.kind === "image"),
+    "and the lost picture is reported as a cleared image",
   );
 }
 

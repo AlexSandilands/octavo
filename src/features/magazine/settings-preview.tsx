@@ -5,6 +5,8 @@ import Link from "next/link";
 import type { SiteSettings } from "@/lib/branding";
 import { textSizePx } from "@/lib/blocks";
 import type { LogoListItem } from "@/lib/logos";
+import { defaultListAttrs, type BulletListItem } from "@/lib/bullet-library";
+import { RichText } from "@/features/blocks/rich-text";
 import {
   enabledThemes,
   getTheme,
@@ -96,10 +98,13 @@ function usePreviewScale() {
 export function SettingsPreview({
   settings,
   logos,
+  bullets,
 }: {
   /** The effective settings for the form's current, possibly unsaved, state. */
   settings: SiteSettings;
   logos: LogoListItem[];
+  /** The bullet library, so the sample list can show a default of its own. */
+  bullets: BulletListItem[];
 }) {
   const { boxRef, scale } = usePreviewScale();
   const themes = enabledThemes();
@@ -186,6 +191,12 @@ export function SettingsPreview({
               <PlaceholderPage
                 themeId={themeId}
                 textSize={settings.defaultTextSize}
+                list={
+                  <SampleList
+                    bullet={settings.defaultBullet}
+                    bullets={bullets}
+                  />
+                }
               />
             </PageFrame>
           </ScaledPage>
@@ -222,9 +233,12 @@ export function SettingsPreview({
 function PlaceholderPage({
   themeId,
   textSize,
+  list,
 }: {
   themeId: LayoutThemeId;
   textSize: SiteSettings["defaultTextSize"];
+  /** The sample list, set with the default bullet. */
+  list: React.ReactNode;
 }) {
   const heading = getTheme(themeId).heading.main;
   return (
@@ -248,6 +262,7 @@ function PlaceholderPage({
           sort that gets retold at the clubhouse with the numbers gently
           improved. Nobody minded. The season had started.
         </p>
+        {list}
         <p>
           What follows is the log as it was kept, with the weather notes left in
           — they explain more about the day than any account of the racing
@@ -255,5 +270,48 @@ function PlaceholderPage({
         </p>
       </div>
     </>
+  );
+}
+
+// Three log entries as a list, set by the page's own body-text renderer with
+// the magazine's default bullet — the one new lists start with (aboard #4).
+function SampleList({
+  bullet,
+  bullets,
+}: {
+  bullet: SiteSettings["defaultBullet"];
+  bullets: BulletListItem[];
+}) {
+  const attrs = defaultListAttrs(bullet, bullets);
+  const images = Object.fromEntries(bullets.map((b) => [b.imageId, b.image]));
+  const item = (text: string) => ({
+    type: "listItem" as const,
+    content: [
+      {
+        type: "paragraph" as const,
+        content: [{ type: "text" as const, text }],
+      },
+    ],
+  });
+  return (
+    <div className="rich-text">
+      <RichText
+        images={images}
+        value={{
+          type: "doc",
+          content: [
+            {
+              type: "bulletList",
+              ...(attrs && { attrs }),
+              content: [
+                item("Wind south-west, 8 knots, easing"),
+                item("Eleven starters, ten finishers"),
+                item("Tea at the clubhouse, half past four"),
+              ],
+            },
+          ],
+        }}
+      />
+    </div>
   );
 }

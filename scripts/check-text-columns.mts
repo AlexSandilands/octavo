@@ -43,7 +43,7 @@ const col = (b: Block, column: "left" | "right") =>
 const ids = (blocks: Block[]) => blocks.map((b) => b.id).join();
 
 heading("the content model");
-ok(CONTENT_VERSION === 12, "content version 12");
+ok(CONTENT_VERSION >= 12, "content version 12 or later");
 {
   const left = col(textBlock(1), "left");
   const content = { version: 12, pages: [page(left)] };

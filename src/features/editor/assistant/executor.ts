@@ -1,3 +1,4 @@
+import type { BulletListAttrs } from "@/lib/bullets";
 import { ZodError } from "zod";
 import {
   CONTENT_VERSION,
@@ -190,6 +191,8 @@ export type CallContext = {
   photos: ReadonlySet<string>;
   /** The size new text starts at (the magazine setting); absent reads M. */
   defaultTextSize?: TextSize;
+  /** The bullet new lists start with (the magazine setting); absent, the disc. */
+  defaultBullet?: BulletListAttrs;
   /** The logo library, for add_logo (#313). */
   logos: readonly { id: string; name: string; imageId: string }[];
   /** read_page, answered from the projection's own view of the issue. */
@@ -232,7 +235,7 @@ export function createAssistantExecutor({
       return CHANGED_UNDER_RUN;
     }
     try {
-      const { photos, logos, defaultTextSize } = call;
+      const { photos, logos, defaultTextSize, defaultBullet } = call;
       const result = isCoverTool(name)
         ? await applyCoverTool(
             {
@@ -251,6 +254,7 @@ export function createAssistantExecutor({
               pages: before.pages,
               photos,
               defaultTextSize,
+              defaultBullet,
               measure,
               signal: mine.abort.signal,
             },

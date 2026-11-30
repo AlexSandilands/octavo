@@ -101,6 +101,7 @@ const settings: SiteSettings = {
   commentsEnabled: false,
   removedMemberComments: "anonymise",
   defaultTextSize: "m",
+  defaultBullet: "disc",
 };
 
 // Both layout themes draw the sponsor card differently (classic prints a "→",

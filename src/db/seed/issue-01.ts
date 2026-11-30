@@ -7,6 +7,7 @@ import {
   type SeedImages,
   Spon,
   T,
+  Tlist,
   Vid,
 } from "./builders";
 
@@ -136,8 +137,14 @@ export const issue01 = (img: SeedImages) =>
       T(
         "The ladder resets today, as it does every opening day, which means that for one glorious morning every member of the club is, officially, equal first. Margaret has already pointed out that this will not survive contact with the afternoon. She is, as usual, correct.",
       ),
-      T(
-        "A full fixture card is pinned in the clubhouse and will be reproduced, space allowing, in these pages as the season unfolds.",
+      Tlist(
+        "A full fixture card is pinned in the clubhouse. The dates to hold now:",
+        [
+          "Club doubles — first Saturday of the month, then fortnightly",
+          "Tuesday twilight — from the 19th, lights permitting",
+          "Winter Doubles — June, weather notwithstanding",
+        ],
+        { bullet: { kind: "preset", preset: "diamond" } },
         "s",
       ),
     ]),

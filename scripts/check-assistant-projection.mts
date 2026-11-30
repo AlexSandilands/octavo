@@ -5,6 +5,7 @@
 // opaque (no url or file name), and each text block's markdown round-trips through the rich-text
 // schema unchanged. Fills here are stand-ins: the real figures come from the
 // editor's DOM measurement, which `dev-assistant-panel-gate.mts` checks.
+import { carryBullets } from "../src/lib/rich-text-bullets";
 import assert from "node:assert/strict";
 import { buildIssues } from "../src/db/seed-data";
 import { SEED_LOGOS } from "../src/db/seed/cover-elements";
@@ -111,11 +112,12 @@ for (const seed of buildIssues(ids)) {
           (b) => b.type !== "paragraph" || (b.content?.length ?? 0) > 0,
         ),
       };
-      // Markdown can't carry colour/font; set_text puts them back (carryPaint).
+      // Markdown can't carry colour/font or a list's bullet; set_text puts
+      // them back (carryPaint, carryBullets).
       const back = markdownToDoc(docToMarkdown(doc));
       assert.deepEqual(back.notes, [], `${block.id}: notes`);
       assert.deepEqual(
-        richDocSchema.parse(carryPaint(doc, back.doc).doc),
+        richDocSchema.parse(carryBullets(doc, carryPaint(doc, back.doc).doc)),
         kept,
         `${block.id}`,
       );

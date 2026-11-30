@@ -13,6 +13,7 @@ import { requireAdmin } from "@/server/session";
 import {
   footerSizeSchema,
   textSizeSchema,
+  bulletKeySchema,
   updateSettings,
 } from "@/server/settings";
 
@@ -62,6 +63,7 @@ const settingsSchema = z
     commentsEnabled: z.boolean(),
     removedMemberComments: z.enum(REMOVED_MEMBER_COMMENTS),
     defaultTextSize: textSizeSchema,
+    defaultBullet: bulletKeySchema,
   })
   .strict();
 

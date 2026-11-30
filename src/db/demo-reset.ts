@@ -1,5 +1,5 @@
 // Return the demo site to a clean state: the six seed issues, with everything
-// tested since — issues, comments, posting names, sponsors, logos, uploads,
+// tested since — issues, comments, posting names, sponsors, logos, bullets, uploads,
 // cached PDFs — gone. Members, their sessions and the magazine settings stay.
 // Demo only: refuses unless NEXT_PUBLIC_DEMO_MODE=1, which the members' site
 // never sets. Runbook: docs/demo-content.md.
@@ -11,6 +11,7 @@ import type { PgTable } from "drizzle-orm/pg-core";
 import { drizzle } from "drizzle-orm/postgres-js";
 import postgres from "postgres";
 import {
+  bullets,
   commentReports,
   comments,
   images,
@@ -45,6 +46,7 @@ const CLEARED: [string, PgTable][] = [
   ["posting names", memberNames],
   ["sponsors", sponsors],
   ["logos", logos],
+  ["bullets", bullets],
   ["images", images],
   ["import records", issueImports],
 ];

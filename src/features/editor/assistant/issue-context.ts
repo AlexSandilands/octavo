@@ -1,3 +1,4 @@
+import type { BulletListAttrs } from "@/lib/bullets";
 import type { Page, TextSize } from "@/lib/blocks";
 import type { PageFill } from "./page-fill";
 
@@ -19,6 +20,8 @@ export type AssistantIssue = {
   sponsorNames: string[];
   /** The size new text starts at (the magazine setting); absent reads M. */
   defaultTextSize?: TextSize;
+  /** The bullet new lists start with (the magazine setting); absent, the disc. */
+  defaultBullet?: BulletListAttrs;
   /** Page id → the editor's measured fill; a missing page reads "not measured". */
   fills: Record<string, PageFill>;
   /** Which cover tools the run offers (#313); none means covers are read-only. */

@@ -16,6 +16,8 @@ import { DiscussionSettings } from "./discussion-settings";
 import { FooterSizeField } from "./footer-size-field";
 import type { SettingsForm } from "./magazine-settings";
 import { SettingsToggle } from "./settings-toggle";
+import { DefaultBulletField } from "./default-bullet-field";
+import type { BulletListItem } from "@/lib/bullet-library";
 
 // The settings form card on /admin/magazine. One card, because it is one form
 // with one Save: the naming fields, then the page-top switch and the page-footer
@@ -41,6 +43,7 @@ const TEXT_SIZE_LABELS: Record<TextSize, string> = {
 export function SettingsFormCard({
   form,
   defaults,
+  bullets,
   onChange,
   footer,
 }: {
@@ -48,6 +51,8 @@ export function SettingsFormCard({
   /** The deployment's own values, shown as the placeholder when a field is
    *  empty so the owner can see what clearing it falls back to. */
   defaults: SiteSettings;
+  /** The bullet library, for the default bullet's menu. */
+  bullets: BulletListItem[];
   onChange: (patch: Partial<SettingsForm>) => void;
   /** The save row — the button and its status line, owned by the caller. */
   footer: ReactNode;
@@ -109,6 +114,11 @@ export function SettingsFormCard({
         issues already published, keep the size they have. Medium is what
         paragraphs have always started at.
       </p>
+      <DefaultBulletField
+        value={form.defaultBullet}
+        bullets={bullets}
+        onChange={(defaultBullet) => onChange({ defaultBullet })}
+      />
 
       <div className="border-line-soft border-t pt-5">
         <h3 className="text-ink font-serif text-lg leading-tight">Page top</h3>

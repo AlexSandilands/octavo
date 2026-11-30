@@ -273,7 +273,9 @@ export const pageSchema = z.object({
 // Additive: no earlier document holds either, so all render unchanged.
 // v12 (aboard #23): a text block's optional `column` sets it in a two-column
 // band. Additive: absent everywhere before, and absent reads as today's layout.
-export const CONTENT_VERSION = 12;
+// v13 (aboard #4): a bullet list's optional `attrs` — a preset or library-image
+// bullet and a size (bullets.ts). Additive: absent reads as the disc.
+export const CONTENT_VERSION = 13;
 
 export const issueContentSchema = z.object({
   version: z.number().int().min(1).default(CONTENT_VERSION),

@@ -164,6 +164,7 @@ export function useAssistantTools({
         ? executor.current.run(name, input, {
             photos: new Set(issue.uploads),
             defaultTextSize: issue.defaultTextSize,
+            defaultBullet: issue.defaultBullet,
             logos: issue.logos,
             reply,
             read: (args) => readPage(args, issue),

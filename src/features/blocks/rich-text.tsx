@@ -1,8 +1,12 @@
-import { Fragment, type ReactNode } from "react";
+import { Fragment, type CSSProperties, type ReactNode } from "react";
 import { externalHref } from "@/lib/rich-text";
 import { paintStyle } from "@/lib/text-paint";
+import { colorCss } from "@/lib/cover-appearance";
+import { bulletListProps, fromMap } from "@/lib/bullets";
+import type { ImageMap } from "@/lib/images";
 import {
   stringToDoc,
+  type ListItem,
   type RichBlock,
   type RichInline,
   type RichMark,
@@ -19,39 +23,60 @@ import {
 // the cover thumb and the PDF path. Wrap it in a `.rich-text` container for the
 // shared paragraph/list/link styling (see globals.css). `anchors={false}` sets
 // links as plain text, for a render that sits inside its own link or button.
+// `images` resolves image bullets (content v13); without it they draw the disc.
 export function RichText({
   value,
   anchors = true,
+  images,
 }: {
   value: RichTextValue;
   anchors?: boolean;
+  images?: ImageMap;
 }) {
   const doc = typeof value === "string" ? stringToDoc(value) : value;
-  return <>{doc.content.map((block, i) => renderBlock(block, i, anchors))}</>;
+  const ctx = { anchors, images };
+  return <>{doc.content.map((block, i) => renderBlock(block, i, ctx))}</>;
 }
 
-function renderBlock(
-  block: RichBlock,
-  key: number,
-  anchors: boolean,
-): ReactNode {
+type Ctx = { anchors: boolean; images?: ImageMap };
+
+function renderBlock(block: RichBlock, key: number, ctx: Ctx): ReactNode {
   switch (block.type) {
     case "paragraph":
-      return <p key={key}>{renderInline(block.content, anchors)}</p>;
-    case "bulletList":
-      return <ul key={key}>{renderItems(block.content, anchors)}</ul>;
+      return <p key={key}>{renderInline(block.content, ctx.anchors)}</p>;
+    case "bulletList": {
+      const props = bulletListProps(block.attrs, fromMap(ctx.images));
+      return (
+        <ul key={key} {...props}>
+          {renderItems(block.content, ctx, props["data-bullet"] === "mask")}
+        </ul>
+      );
+    }
     case "orderedList":
-      return <ol key={key}>{renderItems(block.content, anchors)}</ol>;
+      return <ol key={key}>{renderItems(block.content, ctx, false)}</ol>;
   }
 }
 
-function renderItems(
-  items: { content: RichBlock[] }[],
-  anchors: boolean,
-): ReactNode {
+function renderItems(items: ListItem[], ctx: Ctx, masked: boolean): ReactNode {
   return items.map((li, i) => (
-    <li key={i}>{li.content.map((b, j) => renderBlock(b, j, anchors))}</li>
+    <li key={i} style={masked ? leadColor(li) : undefined}>
+      {li.content.map((b, j) => renderBlock(b, j, ctx))}
+    </li>
   ));
+}
+
+// A drawn bullet takes the colour of the words its item opens with (v11 paint).
+function leadColor(item: ListItem): CSSProperties | undefined {
+  const first = item.content[0];
+  const run = first?.type === "paragraph" ? first.content?.[0] : undefined;
+  const paint =
+    run?.type === "text"
+      ? run.marks?.find((m) => m.type === "paint")
+      : undefined;
+  const color = paint?.type === "paint" ? paint.attrs.color : undefined;
+  return color
+    ? ({ "--bullet-color": colorCss(color) } as CSSProperties)
+    : undefined;
 }
 
 function renderInline(

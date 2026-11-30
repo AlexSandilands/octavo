@@ -220,6 +220,27 @@ export const logos = pgTable(
   (t) => [index("logos_image_id_idx").on(t.imageId)],
 );
 
+// The bullet library (aboard #4): the club's own images to set as the bullet of
+// a body-text list. `scale` is the entry's default size, in percent of the
+// text. A list that uses one copies its image id and scale into the content,
+// so deleting an entry never changes a page; the image lives on while any page
+// shows it (the asset scan reads the content).
+export const bullets = pgTable(
+  "bullets",
+  {
+    id: text("id").primaryKey().$defaultFn(createId),
+    name: text("name").notNull(),
+    imageId: text("image_id")
+      .notNull()
+      .references(() => images.id, { onDelete: "cascade" }),
+    scale: integer("scale").notNull(),
+    createdAt: timestamp("created_at", { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (t) => [index("bullets_image_id_idx").on(t.imageId)],
+);
+
 // ── Issue transfer (issue #293) ─────────────────────────────────────────────
 
 export const issueImportStatus = pgEnum("issue_import_status", [
@@ -447,6 +468,9 @@ export const settings = pgTable(
     // The size new text blocks start at (issue #25): s/m/l/xl, same rule —
     // NULL is the shipped default, M. Forward-only; stored blocks are untouched.
     defaultTextSize: text("default_text_size").$type<TextSize>(),
+    // The bullet new lists start with (aboard #4): a preset name or a bullets.id,
+    // same rule — NULL is the shipped default, the disc. Forward-only.
+    defaultBullet: text("default_bullet"),
     updatedAt: timestamp("updated_at", { withTimezone: true })
       .notNull()
       .defaultNow(),

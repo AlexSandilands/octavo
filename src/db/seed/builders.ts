@@ -13,6 +13,7 @@ import {
 } from "../../lib/blocks";
 import { stringToDoc } from "../../lib/rich-text-doc";
 import type { TextPaint } from "../../lib/text-paint";
+import type { BulletListAttrs } from "../../lib/bullets";
 
 const id = () => crypto.randomUUID();
 
@@ -74,6 +75,31 @@ export const Tp = (
           },
           { type: "text", text: after },
         ],
+      },
+    ],
+  },
+  size,
+});
+// Content v13: an intro paragraph over a bullet list with its own bullet.
+export const Tlist = (
+  intro: string,
+  items: string[],
+  attrs: BulletListAttrs,
+  size?: TextSize,
+): Block => ({
+  id: id(),
+  type: "text",
+  text: {
+    type: "doc",
+    content: [
+      { type: "paragraph", content: [{ type: "text", text: intro }] },
+      {
+        type: "bulletList",
+        attrs,
+        content: items.map((text) => ({
+          type: "listItem",
+          content: [{ type: "paragraph", content: [{ type: "text", text }] }],
+        })),
       },
     ],
   },
