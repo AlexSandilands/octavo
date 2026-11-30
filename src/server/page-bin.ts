@@ -6,6 +6,7 @@ import { deletedPages } from "@/db/schema-versions";
 import { pageSchema, type Page } from "@/lib/blocks";
 import { PAGE_BIN_DAYS, PAGE_BIN_KEEP } from "@/lib/page-bin";
 import type { Tx } from "./asset-cleanup";
+import { unlinkMissingLogos } from "./logos";
 
 // The page bin (aboard #5). Written inside the save and restore transactions
 // (src/server/issue-versions.ts), which hold the issue row's lock, from the
@@ -14,10 +15,11 @@ import type { Tx } from "./asset-cleanup";
 const DAY_MS = 24 * 60 * 60 * 1000;
 
 // Bins each stored page whose id the incoming pages lack and that holds
-// something (binsPage: a block or a cover element), with the page it followed
-// and its old number. An older entry for the same page goes first, so a page
-// deleted again is binned once, as it was last. An entry whose page is back
-// (an undo, a restore) stays, hidden by listBin, until pruned. Then prunes to
+// something (binsPage: a block or a cover element), with its old number and the
+// nearest page before it that the save keeps — so two pages deleted together
+// each go back in place. Entries for any page id removed again or back in the
+// issue are cleared first: a page is binned once, as it last stood, and one put
+// back leaves the bin (the Bin tab refetches after a save). Then prunes to
 // PAGE_BIN_DAYS and PAGE_BIN_KEEP.
 export async function binRemovedPages(
   tx: Tx,
@@ -26,19 +28,22 @@ export async function binRemovedPages(
   now: Date,
 ): Promise<void> {
   const at = now.toISOString();
+  const incoming = JSON.stringify(incomingIds);
   await tx.execute(sql`
-    with removed as (
-      select t.p as page, t.n::int as n, t.after_id
-      from (
-        select p, n, lag(p->>'id') over (order by n) as after_id
-        from ${issues} i, jsonb_array_elements(i.content->'pages') with ordinality as s(p, n)
-        where i.id = ${issueId}
-      ) t
-      where not (${JSON.stringify(incomingIds)}::jsonb ? (t.p->>'id'))
+    with stored as (
+      select s.p, s.n::int as n, ${incoming}::jsonb ? (s.p->>'id') as kept
+      from ${issues} i, jsonb_array_elements(i.content->'pages') with ordinality as s(p, n)
+      where i.id = ${issueId}
+    ), removed as (
+      select r.p as page, r.n,
+        (select k.p->>'id' from stored k where k.kept and k.n < r.n
+          order by k.n desc limit 1) as after_id
+      from stored r where not r.kept
     ), cleared as (
       delete from ${deletedPages} d
       where d.issue_id = ${issueId}
-        and d.page->>'id' in (select page->>'id' from removed)
+        and (d.page->>'id' in (select page->>'id' from removed)
+          or ${incoming}::jsonb ? (d.page->>'id'))
     )
     insert into ${deletedPages} (id, issue_id, page, after_page_id, page_number, deleted_at)
     select gen_random_uuid()::text, ${issueId}, page, after_id, n, ${at}::timestamptz
@@ -88,7 +93,7 @@ export async function listBin(issueId: string): Promise<BinEntry[]> {
     )
     .orderBy(desc(deletedPages.deletedAt), desc(deletedPages.pageNumber))
     .limit(PAGE_BIN_KEEP);
-  return rows.flatMap((row) => {
+  const entries = rows.flatMap((row) => {
     const page = pageSchema.safeParse(row.page);
     if (!page.success || present.has(page.data.id)) return [];
     return [
@@ -101,6 +106,9 @@ export async function listBin(issueId: string): Promise<BinEntry[]> {
       },
     ];
   });
+  // A restore puts the page back as it is sent, so no logo that's gone since.
+  await unlinkMissingLogos(db, { pages: entries.map((e) => e.page) });
+  return entries;
 }
 
 /** One binned page, or null (also when it no longer parses). */

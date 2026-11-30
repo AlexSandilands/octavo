@@ -161,6 +161,15 @@ try {
     const preview = await row
       .getByRole("link", { name: /^Preview/ })
       .getAttribute("href");
+    // The preview page, before the restore clears the entry.
+    const view = await context.newPage();
+    await view.goto(BASE + preview!);
+    await view.getByText("Deleted page").waitFor();
+    await view.waitForTimeout(800);
+    ok(true, "the preview page shows the deleted page");
+    await shot(view, "preview-desktop");
+    await view.close();
+
     await row.getByRole("button", { name: /^Restore/ }).click();
     await tab.getByText("Page restored as page 5.").waitFor();
     ok((await row.count()) === 0, "the restored entry leaves the list");
@@ -183,23 +192,24 @@ try {
     // One undo step: Ctrl+Z takes it out, and the Bin offers it again.
     await tab.locator("body").click({ position: { x: 5, y: 5 } });
     await tab.keyboard.press("Control+z");
-    await row.waitFor();
+    // Offered again at once; its save re-bins it under a new entry.
+    const again = tab
+      .locator("[data-bin-entry]")
+      .filter({ hasText: /Was page 5 ·/ });
+    await again.waitFor();
     ok(true, "undo removes the page and the Bin offers it again");
+    await until(
+      async () => !(await pageIds(issue.id)).includes(five.id),
+      "the undo to save",
+    );
+    await tab.waitForTimeout(1000);
+    ok((await again.count()) === 1, "after its save it is listed once");
     await tab.keyboard.press("Control+Shift+z");
-    await row.waitFor({ state: "detached" });
+    await again.waitFor({ state: "detached" });
     await until(
       async () => (await pageIds(issue.id)).includes(five.id),
       "the redo to save",
     );
-
-    // The preview page.
-    const view = await context.newPage();
-    await view.goto(BASE + preview!);
-    await view.getByText("Deleted page").waitFor();
-    await view.waitForTimeout(800);
-    ok(true, "the preview page shows the deleted page");
-    await shot(view, "preview-desktop");
-    await view.close();
 
     // A stale tab: B was opened before A's next save, so its restore conflicts.
     await tab.getByRole("button", { name: "Delete page 3" }).click();
@@ -253,9 +263,37 @@ try {
     );
     ok(true, "a published issue's page is binned and restored");
 
+    // With the Bin open, a page deleted from the rail shows once its save
+    // lands; the cover, put back, goes in front and takes the cover back.
+    const coverId = before[0]!;
+    await tab.locator("[data-bin-entry], [data-bin-empty]").first().waitFor();
+    await tab.waitForTimeout(500);
+    const listed = await tab.locator("[data-bin-entry]").count();
+    await tab.getByRole("button", { name: "Delete page 1" }).click();
+    await tab.locator("[data-bin-entry]").nth(listed).waitFor();
+    ok(true, "an open Bin shows a page deleted after it loaded");
+    await tab
+      .locator("[data-bin-entry]")
+      .filter({ hasText: /Was page 1 ·/ })
+      .getByRole("button", { name: /^Restore/ })
+      .click();
+    const front = await until(async () => {
+      const pages = (await getIssue(issue.id))!.content.pages;
+      return pages[0]?.id === coverId ? pages : null;
+    }, "the cover's restore to save");
+    ok(
+      front[0]!.cover === true && !front.slice(1).some((p: Page) => p.cover),
+      "a restored cover goes back in front and is the only cover",
+    );
+
     // A phone has no editor (it says so), so its Bin is the preview's width.
+    const listedHref = await tab
+      .locator("[data-bin-entry]")
+      .first()
+      .getByRole("link", { name: /^Preview/ })
+      .getAttribute("href");
     await tab.setViewportSize({ width: 390, height: 844 });
-    await tab.goto(BASE + preview!);
+    await tab.goto(BASE + listedHref!);
     await tab.getByText("Deleted page").waitFor();
     await tab.waitForTimeout(800);
     await shot(tab, "preview-phone");

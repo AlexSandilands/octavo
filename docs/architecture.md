@@ -316,11 +316,12 @@ the kept versions of the issue's pages and restores one on the server. **Bin** (
 `src/features/editor/bin/`) lists the single pages the save path binned — newest first, each
 with a thumbnail, its first heading, "Was page N" and when, a Preview (a new tab) and a
 Restore. Restore is the editor's own edit, not a request: `restorePage` in
-`use-editor-pages.ts` puts the stored page back after the page it followed (or after the
-page open now if that one is gone), as one undo step that the ordinary autosave saves, so
-a stale tab gets the usual conflict. The route sends the binned pages' images too, so a
-restored page shows its photos at once. Storage, retention and the image scan:
-[database](database.md) → Page bin.
+`use-editor-pages.ts` puts the stored page back after the page it followed (a former cover
+back in front; after the page open now if the page it followed is gone), as one undo step
+that the ordinary autosave saves, so a stale tab gets the usual conflict. The tab refetches
+after a save that changed which pages the issue has. The route sends the binned pages'
+images too, so a restored page shows its photos at once. Storage, retention and the image
+scan: [database](database.md) → Page bin.
 
 ## Data flow
 

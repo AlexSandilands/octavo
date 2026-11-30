@@ -473,6 +473,7 @@ export function Editor({
               assistant={assistant.side}
               restoreVersion={restoreVersion}
               bin={{ look, restore: restorePage, registerImages }}
+              saved={status === "saved"}
             />
           </div>
           <DragOutGhost

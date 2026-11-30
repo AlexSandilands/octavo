@@ -18,6 +18,7 @@ const { deletedPages, issueVersions } =
 const { makeBlock, makePage, CONTENT_VERSION } =
   await import("../src/lib/blocks.ts");
 const { PAGE_BIN_KEEP, PAGE_BIN_DAYS } = await import("../src/lib/page-bin.ts");
+const { makeCoverElement } = await import("../src/lib/cover-elements.ts");
 const { saveContentKeepingVersions, restoreVersion } =
   await import("../src/server/issue-versions.ts");
 const { listBin } = await import("../src/server/page-bin.ts");
@@ -102,19 +103,13 @@ try {
   );
   ok(referenced.has(imageId), "a binned page's image counts as referenced");
 
-  // Undo after the save: the page is back, so the bin hides its entry, which
-  // stays (a Preview link or a later undo still finds it).
+  // Undo after the save: the page is back, so it isn't offered, and that
+  // save clears its entry (the Bin tab refetches after a save).
   await save([cover, p2, p3, p4]);
   bin = await listBin(issueId);
   ok(bin.length === 0, "a page put back is not offered");
   rows = await binRows();
-  ok(rows.length === 1, "and its entry is kept, hidden");
-  await save([cover, p2, p4]);
-  bin = await listBin(issueId);
-  ok(
-    bin.length === 1 && bin[0]!.id !== row.id,
-    "deleted again, it is offered once, as last stored",
-  );
+  ok(rows.length === 0, "and its entry is cleared by the save");
 
   // Deleting it again bins it once, not twice.
   await save([cover, p2, p4]);
@@ -145,6 +140,37 @@ try {
     rows.some((r) => (r.page as Page).id === p4.id),
     "a page a History restore removes is binned",
   );
+
+  // Two pages deleted in one save: each records the nearest page kept.
+  await save([cover, p2, p3, p4]);
+  await save([cover, p2]);
+  rows = await binRows();
+  const four = rows.find((r) => (r.page as Page).id === p4.id);
+  ok(
+    rows.length === 2 && four?.afterPageId === p2.id && four.pageNumber === 4,
+    "of two pages deleted together, the later follows the page kept before both",
+  );
+
+  // The cover deleted: binned as page 1 with nothing before it. Its logo,
+  // whose library entry is gone, comes back unlinked (artwork kept).
+  const logo = makeCoverElement("logo");
+  if (logo.type === "logo")
+    Object.assign(logo, { logoId: randomUUID(), imageId });
+  cover.coverElements = [...(cover.coverElements ?? []), logo];
+  await save([cover, p2]);
+  await save([p2]);
+  const offered = (await listBin(issueId)).find((e) => e.page.id === cover.id);
+  const back = offered?.page.coverElements?.find((e) => e.id === logo.id);
+  ok(
+    back?.type === "logo" && !back.logoId && back.imageId === imageId,
+    "a binned cover's missing library logo is unlinked, its artwork kept",
+  );
+  const front = (await binRows()).find((r) => (r.page as Page).id === cover.id);
+  ok(
+    front?.pageNumber === 1 && front.afterPageId === null,
+    "a deleted cover is binned as page 1",
+  );
+  await save([cover, p2]);
 
   // A stale save is refused before anything is binned.
   const before = (await binRows()).length;

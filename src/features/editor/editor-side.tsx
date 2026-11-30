@@ -63,6 +63,7 @@ export function EditorSide({
   assistant,
   restoreVersion,
   bin,
+  saved,
 }: {
   surfaces: ReturnType<typeof useSurfaces>;
   /** An import is landing: the strip sits out until it has. */
@@ -91,7 +92,9 @@ export function EditorSide({
   /** The History tab's restore, run in the autosave queue (aboard #51). */
   restoreVersion: (versionId: string) => Promise<RestoreOutcome>;
   /** The Bin tab's restore, run in the editor's own state (aboard #5). */
-  bin: BinRestore;
+  bin: Omit<BinRestore, "saved">;
+  /** Whether the editor's last save has landed. */
+  saved: boolean;
 }) {
   const [pdfActions, setPdfActions] = useState<SurfaceAction[]>([]);
   const { active, open } = surfaces;
@@ -235,7 +238,7 @@ export function EditorSide({
                 issueId={assistant.issueId}
                 shown={open && isActive}
                 pages={pages}
-                bin={bin}
+                bin={{ ...bin, saved }}
               />
             ) : (
               <PdfImportPanel

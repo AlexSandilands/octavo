@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Icon } from "@/components/icons";
 import { pageFillsCanvas } from "@/features/blocks/layout";
 import { PageThumb } from "@/features/blocks/page-thumb";
@@ -29,17 +29,19 @@ export type BinRestore = {
   /** Puts the page back in the editor's own state: its new number, or null. */
   restore: (entry: BinEntryJson) => number | null;
   registerImages: (images: ImageMap) => void;
+  /** Whether the editor's last save has landed: the bin is written by it. */
+  saved: boolean;
 };
 
 // The side panel's Bin tab (aboard #5): pages deleted from this issue, newest
 // first, each with a preview (a new tab) and a Restore that puts it back from
 // the editor's own state — one undo step, saved like any edit. A page already
-// back in the issue (an undo, a restore) isn't offered. Fetched when shown.
+// back in the issue (an undo, a restore) isn't offered.
 export function BinPanel({
   issueId,
   shown,
   pages,
-  bin: { look, restore, registerImages },
+  bin: { look, restore, registerImages, saved },
 }: {
   issueId: string;
   shown: boolean;
@@ -50,12 +52,25 @@ export function BinPanel({
   const [failed, setFailed] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
+  // Fetched when shown, and again when a save lands that changed which pages
+  // the issue has (a delete, a restore, an undo), since the save writes the bin.
+  const ids = pages.map((p) => p.id).join(" ");
+  const fetchedFor = useRef<string | null>(null);
+  const wasSaving = useRef(false);
   useEffect(() => {
-    if (!shown) return;
+    const landed = saved && wasSaving.current;
+    wasSaving.current = !saved;
+    if (!shown) {
+      fetchedFor.current = null;
+      return;
+    }
+    if (fetchedFor.current !== null && !(landed && fetchedFor.current !== ids))
+      return;
     let live = true;
     fetchBin(issueId).then(
       (next) => {
         if (!live) return;
+        fetchedFor.current = ids;
         setList(next);
         setFailed(false);
       },
@@ -64,7 +79,7 @@ export function BinPanel({
     return () => {
       live = false;
     };
-  }, [issueId, shown]);
+  }, [issueId, shown, saved, ids]);
 
   const present = new Set(pages.map((p) => p.id));
   const entries = list?.entries.filter((e) => !present.has(e.page.id));

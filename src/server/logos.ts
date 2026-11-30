@@ -1,11 +1,17 @@
 import "server-only";
-import { count, desc, eq, sql } from "drizzle-orm";
+import { count, desc, eq, inArray, sql } from "drizzle-orm";
 import { db } from "@/db";
 import { images, issues, logos } from "@/db/schema";
 import { keyToUrl } from "@/lib/storage";
+import type { IssueContent } from "@/lib/blocks";
+import { imageSites } from "@/lib/image-sites";
 import type { ResolvedImage } from "@/lib/images";
 import type { LogoListItem } from "@/lib/logos";
-import { sweepOrphanedObjects, takeOrphanedImages } from "./asset-cleanup";
+import {
+  sweepOrphanedObjects,
+  takeOrphanedImages,
+  type Tx,
+} from "./asset-cleanup";
 
 // Server-only data access for the logo library. The admin page goes through
 // here — never Drizzle directly. Every read joins the mark so callers get a
@@ -148,4 +154,29 @@ export async function deleteLogo(id: string): Promise<"deleted" | "in-use"> {
   // Committed — best-effort from here (see server/asset-cleanup.ts).
   await sweepOrphanedObjects({ keys: orphanedKeys, context: { logoId: id } });
   return "deleted";
+}
+
+/** Drops the logoId of every cover logo whose library entry is gone (its
+ *  artwork stays); how many. A version or a binned page doesn't pin a logo. */
+export async function unlinkMissingLogos(
+  tx: Pick<Tx, "select">,
+  content: Pick<IssueContent, "pages">,
+): Promise<number> {
+  const elements = [...imageSites(content)].flatMap((site) =>
+    site.kind === "coverLogo" && site.element.logoId ? [site.element] : [],
+  );
+  if (elements.length === 0) return 0;
+  const ids = [...new Set(elements.map((e) => e.logoId!))];
+  const found = await tx
+    .select({ id: logos.id })
+    .from(logos)
+    .where(inArray(logos.id, ids));
+  const present = new Set(found.map((row) => row.id));
+  let unlinked = 0;
+  for (const element of elements) {
+    if (present.has(element.logoId!)) continue;
+    delete element.logoId;
+    unlinked += 1;
+  }
+  return unlinked;
 }

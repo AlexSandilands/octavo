@@ -414,12 +414,13 @@ without a whole-issue restore. Like versions, nothing asks for an entry: `binRem
 ([`src/server/page-bin.ts`](../src/server/page-bin.ts)) runs inside the same locked transaction as
 every content write — the editor's save (rail deletes, assistant runs, imports) and a History
 restore. One `INSERT … SELECT` walks the **stored** pages (`jsonb_array_elements WITH ORDINALITY`)
-and bins each whose id the incoming content lacks, with the id of the page before it
-(`after_page_id`) and its 1-based number; the old document never travels. A page with no blocks and
-no cover elements isn't binned (`binsPage` in [`src/lib/page-bin.ts`](../src/lib/page-bin.ts) says
-the same in TypeScript). An older entry for the same page id is replaced, so a page deleted, put
-back and deleted again is offered once, as it last stood. An entry whose page is back in the issue
-(an undo, a restore) stays but is hidden by `listBin`, so a list already on screen keeps working.
+and bins each whose id the incoming content lacks, with its 1-based number and the id of the nearest
+page before it that the save keeps (`after_page_id`, so two pages deleted together each go back in
+place); the old document never travels. A page with no blocks and no cover elements isn't binned
+(`binsPage` in [`src/lib/page-bin.ts`](../src/lib/page-bin.ts) says the same in TypeScript). Entries
+for a page id removed again or back in the issue are cleared first, so a page is offered once, as it
+last stood, and one put back leaves the bin; `listBin` also hides a page that is back before the
+next save, and unlinks a cover logo whose library entry is gone (as a History restore does).
 
 **Retention.** The same transaction prunes the issue's bin to 30 days (`PAGE_BIN_DAYS`) and the
 newest 20 (`PAGE_BIN_KEEP`); `listBin` also hides anything past 30 days on an issue nobody has saved
