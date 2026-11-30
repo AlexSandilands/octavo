@@ -52,25 +52,23 @@ export function BinPanel({
   const [failed, setFailed] = useState(false);
   const [status, setStatus] = useState<string | null>(null);
 
-  // Fetched when shown, and again when a save lands that changed which pages
-  // the issue has (a delete, a restore, an undo), since the save writes the bin.
-  const ids = pages.map((p) => p.id).join(" ");
-  const fetchedFor = useRef<string | null>(null);
+  // Fetched when shown, and again each time a save lands while it is (the save
+  // writes the bin; "saved" can follow an older save, so every landing counts).
+  const fetched = useRef(false);
   const wasSaving = useRef(false);
   useEffect(() => {
     const landed = saved && wasSaving.current;
     wasSaving.current = !saved;
     if (!shown) {
-      fetchedFor.current = null;
+      fetched.current = false;
       return;
     }
-    if (fetchedFor.current !== null && !(landed && fetchedFor.current !== ids))
-      return;
+    if (fetched.current && !landed) return;
     let live = true;
     fetchBin(issueId).then(
       (next) => {
         if (!live) return;
-        fetchedFor.current = ids;
+        fetched.current = true;
         setList(next);
         setFailed(false);
       },
@@ -79,7 +77,7 @@ export function BinPanel({
     return () => {
       live = false;
     };
-  }, [issueId, shown, saved, ids]);
+  }, [issueId, shown, saved]);
 
   const present = new Set(pages.map((p) => p.id));
   const entries = list?.entries.filter((e) => !present.has(e.page.id));

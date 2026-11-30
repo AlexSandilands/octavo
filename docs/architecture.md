@@ -319,7 +319,7 @@ Restore. Restore is the editor's own edit, not a request: `restorePage` in
 `use-editor-pages.ts` puts the stored page back after the page it followed (a former cover
 back in front; after the page open now if the page it followed is gone), as one undo step
 that the ordinary autosave saves, so a stale tab gets the usual conflict. The tab refetches
-after a save that changed which pages the issue has. The route sends the binned pages'
+after each save that lands while it is open. The route sends the binned pages'
 images too, so a restored page shows its photos at once. Storage, retention and the image
 scan: [database](database.md) → Page bin.
 
