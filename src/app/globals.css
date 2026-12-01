@@ -235,8 +235,9 @@ body {
   content: "";
   position: absolute;
   left: calc(-0.45em - var(--bullet-box));
-  /* Centred on the first line's x-height (body text sets line-height 1.62). */
-  top: calc(0.86em - var(--bullet-box) / 2);
+  /* Centred on the first line's x-height: 0.77em down, measured for the body
+     serif at the line-height 1.62 body text sets. */
+  top: calc(0.77em - var(--bullet-box) / 2);
   width: var(--bullet-box);
   height: var(--bullet-box);
 }
