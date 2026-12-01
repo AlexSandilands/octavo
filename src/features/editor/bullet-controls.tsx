@@ -67,7 +67,8 @@ export function BulletControls({ editor }: { editor: Editor }) {
         items={bulletMenuItems(library, extra)}
         value={key}
         onSelect={(next) => {
-          if (next !== key)
+          // Picking a library entry again takes up its size as it is now.
+          if (next !== key || library.some((b) => b.id === next))
             editor.chain().setListBullet(bulletFromKey(next, library)).run();
           refocus(editor);
         }}

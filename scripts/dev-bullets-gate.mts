@@ -2,8 +2,8 @@
 // against a running dev server. The bullet and size menus write the list's
 // attrs; a library entry stores its picture and size; new lists (toggle and
 // "- ") take the magazine default, a list made beside another keeps that
-// list's bullet, Tab nests a disc; an older list stays byte-identical; the
-// preview draws presets and pictures.
+// list's bullet, Tab nests a disc; an older list stays without attrs; the
+// preview draws a preset beside the browser's disc.
 //
 // Mints its own scratch admin, session, draft issue and library entry (on an
 // existing image row, which it leaves alone), and puts settings.default_bullet
