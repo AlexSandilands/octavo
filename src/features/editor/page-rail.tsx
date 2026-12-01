@@ -18,7 +18,8 @@ import type { MeasurementOptions } from "./pdf-import/measure";
 import {
   DndContext,
   KeyboardSensor,
-  PointerSensor,
+  MouseSensor,
+  TouchSensor,
   closestCenter,
   useSensor,
   useSensors,
@@ -35,8 +36,8 @@ import { AddPageMenu } from "./add-page-menu";
 
 // The editor's left "Pages" rail: a vertical, drag-to-reorder list of page
 // thumbnails plus the "Add page" template menu. Reordering uses dnd-kit (same
-// library the block canvas uses); a small drag threshold means a plain click on
-// a thumbnail still just selects the page. The thumbnails scroll within the
+// library the block canvas uses); a mouse needs a small drag threshold and a
+// finger a 300ms hold, so a click or a scroll swipe never reorders a page. The thumbnails scroll within the
 // rail on a long issue; the label and the Add control stay put either side.
 // Each thumbnail is a live miniature of the unsaved page (issue #54).
 export function PageRail({
@@ -66,7 +67,11 @@ export function PageRail({
   onCloseAddMenu: () => void;
 }) {
   const sensors = useSensors(
-    useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
+    // Mouse drags after a few px; a finger must hold first, so a swipe scrolls.
+    useSensor(MouseSensor, { activationConstraint: { distance: 5 } }),
+    useSensor(TouchSensor, {
+      activationConstraint: { delay: 300, tolerance: 8 },
+    }),
     useSensor(KeyboardSensor, {
       coordinateGetter: sortableKeyboardCoordinates,
     }),
@@ -120,6 +125,7 @@ export function PageRail({
         <DndContext
           sensors={sensors}
           collisionDetection={closestCenter}
+          onDragStart={() => navigator.vibrate?.(10)}
           onDragEnd={onDragEnd}
         >
           <SortableContext
@@ -218,7 +224,9 @@ function SortableThumb({
         zIndex: isDragging ? 40 : undefined,
         opacity: isDragging ? 0.85 : undefined,
       }}
-      className="group relative"
+      className={`group relative ${
+        isDragging ? "scale-105 shadow-[0_8px_20px_rgba(40,36,28,0.3)]" : ""
+      }`}
     >
       <button
         {...attributes}
@@ -235,7 +243,7 @@ function SortableThumb({
           width: THUMB_W,
           height: Math.round((THUMB_W * PAGE_H) / PAGE_W),
         }}
-        className={`bg-page relative block touch-none scroll-my-3 overflow-hidden rounded-[3px] text-left [content-visibility:auto] ${
+        className={`bg-page relative block touch-manipulation select-none [-webkit-touch-callout:none] scroll-my-3 overflow-hidden rounded-[3px] text-left [content-visibility:auto] ${
           isDragging ? "cursor-grabbing" : "cursor-grab"
         } ${
           active
