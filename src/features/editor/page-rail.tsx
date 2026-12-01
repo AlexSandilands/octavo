@@ -93,8 +93,14 @@ export function PageRail({
 
   const onDragEnd = (e: DragEndEvent) => {
     const { active, over } = e;
-    if (!over || active.id === over.id) return;
+    if (!over) return;
     const from = pages.findIndex((p) => p.id === active.id);
+    // A hold released in place: dnd-kit swallows the click that follows an
+    // activated drag, so select the page here.
+    if (active.id === over.id) {
+      if (from >= 0) onSelectPage(from);
+      return;
+    }
     const to = pages.findIndex((p) => p.id === over.id);
     if (from < 0 || to < 0) return;
     onReorder(from, to);
