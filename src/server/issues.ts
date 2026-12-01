@@ -12,7 +12,7 @@ import {
 } from "drizzle-orm";
 import { db } from "@/db";
 import { images, issues } from "@/db/schema";
-import { issueVersions } from "@/db/schema-versions";
+import { deletedPages, issueVersions } from "@/db/schema-versions";
 import { emptyIssueContent } from "@/lib/blocks";
 import type { FooterReserve } from "@/lib/branding";
 import { isUniqueViolation } from "@/lib/db-errors";
@@ -372,16 +372,21 @@ export async function deleteIssues(ids: string[]): Promise<DeleteIssuesResult> {
       .select({ id: images.id })
       .from(images)
       .where(inArray(images.issueId, doomed));
-    // Their versions go with them (cascade), so what only a version showed is
-    // a candidate too (aboard #51).
+    // Their versions and binned pages go with them (cascade), so what only one
+    // of those showed is a candidate too (aboard #51, #5).
     const versions = await tx
       .select({ content: issueVersions.content })
       .from(issueVersions)
       .where(inArray(issueVersions.issueId, doomed));
+    const binned = await tx
+      .select({ page: deletedPages.page })
+      .from(deletedPages)
+      .where(inArray(deletedPages.issueId, doomed));
     const candidates = [
       ...new Set([
         ...rows.flatMap((row) => collectImageIds(row.content)),
         ...versions.flatMap((row) => collectImageIds(row.content)),
+        ...binned.flatMap((row) => collectImageIds({ pages: [row.page] })),
         ...uploaded.map((row) => row.id),
       ]),
     ];

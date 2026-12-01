@@ -33,6 +33,7 @@ import type { usePanelWidth } from "./side-panel/use-panel-width";
 import type { useSurfaces } from "./side-panel/use-surfaces";
 import type { DropHandler } from "./use-pdf-drag-out";
 import { HistoryPanel } from "./history/history-panel";
+import { BinPanel, type BinRestore } from "./bin/bin-panel";
 import type { RestoreOutcome } from "./use-editor-autosave";
 
 // The importer and its parser load only when the surface is opened.
@@ -61,6 +62,8 @@ export function EditorSide({
   dropRef,
   assistant,
   restoreVersion,
+  bin,
+  saved,
 }: {
   surfaces: ReturnType<typeof useSurfaces>;
   /** An import is landing: the strip sits out until it has. */
@@ -88,6 +91,10 @@ export function EditorSide({
   };
   /** The History tab's restore, run in the autosave queue (aboard #51). */
   restoreVersion: (versionId: string) => Promise<RestoreOutcome>;
+  /** The Bin tab's restore, run in the editor's own state (aboard #5). */
+  bin: Omit<BinRestore, "saved">;
+  /** Whether the editor's last save has landed. */
+  saved: boolean;
 }) {
   const [pdfActions, setPdfActions] = useState<SurfaceAction[]>([]);
   const { active, open } = surfaces;
@@ -225,6 +232,13 @@ export function EditorSide({
                 shown={open && isActive}
                 pageCount={pages.length}
                 restore={restoreVersion}
+              />
+            ) : surface.kind === "bin" ? (
+              <BinPanel
+                issueId={assistant.issueId}
+                shown={open && isActive}
+                pages={pages}
+                bin={{ ...bin, saved }}
               />
             ) : (
               <PdfImportPanel

@@ -383,6 +383,31 @@ export function useEditorPages(
     setSel(null);
   };
 
+  // Puts a binned page back (aboard #5): a former first page in front, taking
+  // the cover back from the page promoted in its place; any other after the page
+  // it followed, or after the page open now if that one's gone. Never twice.
+  // Its new number, or null.
+  const restorePage = (entry: {
+    page: Page;
+    afterPageId: string | null;
+    pageNumber: number;
+  }): number | null => {
+    if (pages.some((p) => p.id === entry.page.id)) return null;
+    const after = pages.findIndex((p) => p.id === entry.afterPageId);
+    const at = entry.pageNumber === 1 ? 0 : (after >= 0 ? after : curPage) + 1;
+    const rest =
+      at === 0 && entry.page.cover
+        ? pages.map((p, i) => (i === 0 ? withCoverStyle(p, false) : p))
+        : pages;
+    commit();
+    setPages(
+      ensureCoverFirst([...rest.slice(0, at), entry.page, ...rest.slice(at)]),
+    );
+    setCurPage(at);
+    setSel(null);
+    return at + 1;
+  };
+
   return {
     pages,
     applyImport: (expected: Page[], next: EditorSnapshot) => {
@@ -429,5 +454,6 @@ export function useEditorPages(
     addPage,
     reorderPages,
     deletePage,
+    restorePage,
   };
 }
