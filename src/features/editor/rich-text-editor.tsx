@@ -22,6 +22,10 @@ import { BarRule } from "./bar-rule";
 import { TextColumnControl } from "./text-column-control";
 import type { Column } from "@/lib/page-bands";
 import { useBarFit } from "./use-bar-fit";
+import { StyledBulletList } from "./bullet-list-node";
+import { BulletControls } from "./bullet-controls";
+import { useBulletChoices } from "./bullet-choices";
+import { defaultListAttrs } from "@/lib/bullet-library";
 
 // The editing surface for a body-text block. A Tiptap editor styled to match the
 // reader's themed paragraph exactly, with a floating toolbar (size, alignment, bold,
@@ -48,6 +52,9 @@ export function RichTextEditor({
   /** The toolbar's last control (the assistant's Ask). */
   afterToolbar?: ReactNode;
 }) {
+  // Fixed for the page's life (the server hands them over), so the editor,
+  // built once, can keep the ones it starts with.
+  const { library, defaultKey, images } = useBulletChoices();
   const editor = useEditor({
     immediatelyRender: false,
     extensions: [
@@ -58,6 +65,12 @@ export function RichTextEditor({
         codeBlock: false,
         horizontalRule: false,
         strike: false,
+        bulletList: false,
+      }),
+      StyledBulletList.configure({
+        newAttrs: () => defaultListAttrs(defaultKey, library),
+        resolve: (imageId) =>
+          images[imageId] ?? library.find((b) => b.imageId === imageId)?.image,
       }),
       Underline,
       Link,
@@ -257,6 +270,7 @@ function Toolbar({
           active={editor.isActive("bulletList")}
           onClick={() => editor.chain().focus().toggleBulletList().run()}
         />
+        <BulletControls editor={editor} />
         <TbBtn
           label="1."
           title="Numbered list"

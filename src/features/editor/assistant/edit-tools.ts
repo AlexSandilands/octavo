@@ -24,6 +24,8 @@ import { refuse } from "./refusal";
 import { editable, ownedByPhoto } from "./page-guards";
 import { splitPage } from "./split-page";
 import { carryPaint, choosePaint, styleWords } from "./text-styling";
+import { carryBullets } from "@/lib/rich-text-bullets";
+import type { BulletListAttrs } from "@/lib/bullets";
 
 // The assistant's page edits (#310), lifted from the spike's executor: intent
 // in, blocks out, through the same zod the save path uses. Each edit returns a
@@ -39,6 +41,8 @@ export type EditContext = {
   photos: ReadonlySet<string>;
   /** The size new text starts at (the magazine setting); absent reads M. */
   defaultTextSize?: TextSize;
+  /** The bullet a new list starts with (the magazine setting); absent, the disc. */
+  defaultBullet?: BulletListAttrs;
   measure: EditMeasurer;
   /** The run's: aborted when it ends or is stopped. */
   signal?: AbortSignal;
@@ -122,7 +126,7 @@ function buildBlock(
     notes.push(...md.notes);
     block = {
       ...makeBlock("text", item.size ?? ctx.defaultTextSize),
-      text: md.doc,
+      text: carryBullets(undefined, md.doc, ctx.defaultBullet),
       ...columnField(item.column),
     } as Block;
   } else {
@@ -177,14 +181,18 @@ export async function applyEdit(
       const md = markdownToDoc(a.markdown);
       // Markdown can't carry colour/font: put them back on words that stayed.
       const kept = carryPaint(richDoc(at.block.text), md.doc);
+      // …and each list's bullet, which markdown can't carry either.
+      const text = carryBullets(
+        richDoc(at.block.text),
+        kept.doc,
+        ctx.defaultBullet,
+      );
       if (kept.dropped.length)
         md.notes.push(
           `colour/font dropped from changed words ${kept.dropped.map((t) => `"${t}"`).join(", ")}; style_text restyles them`,
         );
       const blocks = at.page.blocks.map((b, i) =>
-        i === at.blockIdx
-          ? ({ ...withSize(b, a.size), text: kept.doc } as Block)
-          : b,
+        i === at.blockIdx ? ({ ...withSize(b, a.size), text } as Block) : b,
       );
       return {
         pages: withBlocks(pages, at.pageIdx, blocks),

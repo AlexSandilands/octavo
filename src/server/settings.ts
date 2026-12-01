@@ -18,6 +18,7 @@ import {
   type StoredSettings,
 } from "@/lib/branding";
 import { TEXT_SIZES, type TextSize } from "@/lib/blocks";
+import { BULLET_PRESETS } from "@/lib/bullets";
 import { siteDefaults } from "@/lib/site-defaults";
 
 // The owner-editable magazine settings (issue #105): one row, read on nearly
@@ -43,6 +44,7 @@ const settingsSelection = {
   commentsEnabled: settings.commentsEnabled,
   removedMemberComments: settings.removedMemberComments,
   defaultTextSize: settings.defaultTextSize,
+  defaultBullet: settings.defaultBullet,
 };
 
 /** A footer size: whole px within its axis (issue #216). Shared with the
@@ -50,6 +52,12 @@ const settingsSelection = {
 export function footerSizeSchema(axis: SizeAxis) {
   return z.number().int().min(axis.min).max(axis.max);
 }
+
+/** A default bullet: a preset's name or a library entry's id (aboard #4). */
+export const bulletKeySchema = z.union([
+  z.enum(BULLET_PRESETS),
+  z.string().uuid(),
+]);
 
 /** The block text-size presets; shared with the admin action. */
 export const textSizeSchema = z.enum(
@@ -78,6 +86,8 @@ const storedSchema = z.object({
   removedMemberComments: z.enum(REMOVED_MEMBER_COMMENTS).nullable().catch(null),
   // A text-size value hand-edited into the row degrades to M.
   defaultTextSize: textSizeSchema.nullable().catch(null),
+  // A preset or a library id; an id since deleted reads as the disc.
+  defaultBullet: bulletKeySchema.nullable().catch(null),
 });
 
 // The stored row, or all-nulls when there is none (the first-run state, and
@@ -197,6 +207,7 @@ export async function updateSettings(input: StoredSettings): Promise<void> {
     commentsEnabled: input.commentsEnabled,
     removedMemberComments: input.removedMemberComments,
     defaultTextSize: input.defaultTextSize,
+    defaultBullet: input.defaultBullet,
     updatedAt: new Date(),
   };
   await db

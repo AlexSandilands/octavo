@@ -2,7 +2,14 @@ import "server-only";
 import * as Sentry from "@sentry/nextjs";
 import { inArray, isNotNull, or, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { images, issues, logos, memberNames, sponsors } from "@/db/schema";
+import {
+  bullets,
+  images,
+  issues,
+  logos,
+  memberNames,
+  sponsors,
+} from "@/db/schema";
 import { deletedPages, issueVersions } from "@/db/schema-versions";
 import { collectImageIds } from "@/lib/images";
 import { deleteByPrefix, deleteObject, usingLocalStorage } from "@/lib/storage";
@@ -27,13 +34,13 @@ import { deleteByPrefix, deleteObject, usingLocalStorage } from "@/lib/storage";
 // same transaction that removed the row it is scanning on behalf of.
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-// Every image id that anything in the database still points at. Six places
-// can hold a reference and all six are here — an image reachable from any one
+// Every image id that anything in the database still points at. Seven places
+// can hold a reference and all seven are here — an image reachable from any one
 // of them is in use:
-//   - an issue's `content` block tree: image blocks, montage slides and video
-//     poster frames, which `collectImageIds` is the single traversal for (the
-//     same one that feeds the renderers, so a block type that references an
-//     image is either in both or in neither);
+//   - an issue's `content` block tree: image blocks, montage slides, video
+//     poster frames and image bullets, which `collectImageIds` is the single
+//     traversal for (the same one that feeds the renderers, so a block type
+//     that references an image is either in both or in neither);
 //   - an issue version's `content` (aboard #51), the same traversal: a version
 //     can be restored, so what it shows must still be there;
 //   - a binned page (aboard #5), the same traversal over its one page: it can
@@ -44,7 +51,9 @@ export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 //     image would take the logo row with it and blank the running footer of
 //     every issue that had picked it;
 //   - `member_names.avatarImageId`, a member's avatar (issue #299), which has no
-//     issue to keep it and would otherwise go at the next sweep.
+//     issue to keep it and would otherwise go at the next sweep;
+//   - `bullets.imageId`, the bullet library (aboard #4), which CASCADEs like
+//     `logos.imageId`.
 // `issues.logoId` needs no entry of its own — it names a logo, covered above.
 //
 // Deliberately a scan rather than a mirrored reference-count table: a count
@@ -120,6 +129,10 @@ export async function collectReferencedImageIds(
 
   const marks = await tx.select({ imageId: logos.imageId }).from(logos);
   for (const row of marks) referenced.add(row.imageId);
+  const bulletImages = await tx
+    .select({ imageId: bullets.imageId })
+    .from(bullets);
+  for (const row of bulletImages) referenced.add(row.imageId);
 
   const avatars = await tx
     .select({ imageId: memberNames.avatarImageId })

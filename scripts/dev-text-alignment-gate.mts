@@ -138,6 +138,7 @@ for (const align of aligns) {
           commentsEnabled: false,
           removedMemberComments: "anonymise",
           defaultTextSize: "m",
+          defaultBullet: "disc",
         },
       }),
     ].map((element) => renderToStaticMarkup(element));

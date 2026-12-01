@@ -118,7 +118,8 @@ export async function seedIssues(
 
   await db.transaction(async (tx) => {
     await clearMore?.(tx);
-    // Wipe (images first — they FK onto issues; all logos cascade with them).
+    // Wipe (images first — they FK onto issues; all logos and library bullets
+    // cascade with them).
     await tx.delete(images);
     await tx.delete(issues);
     await tx.insert(images).values(imageRows);

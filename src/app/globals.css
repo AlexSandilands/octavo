@@ -218,6 +218,41 @@ body {
 .rich-text li {
   margin: 0.12em 0;
 }
+/* Content v13: a list's own bullet (src/lib/bullets.ts) — a preset masked from
+   our SVG in the item's text colour, or a library image — drawn in a box of
+   --bullet-box beside the first line. The ul carries the box and the artwork;
+   nested lists without their own keep the disc. */
+.rich-text ul[data-bullet] {
+  list-style: none;
+  padding-left: max(1.5em, calc(var(--bullet-box) + 0.75em));
+}
+.rich-text ul[data-bullet] > li {
+  position: relative;
+  /* An item opening in painted words sets its own; never inherit an outer one. */
+  --bullet-color: initial;
+}
+.rich-text ul[data-bullet] > li::before {
+  content: "";
+  position: absolute;
+  left: calc(-0.45em - var(--bullet-box));
+  /* Centred on the first line's x-height: 0.77em down, measured for the body
+     serif at the line-height 1.62 body text sets. */
+  top: calc(0.77em - var(--bullet-box) / 2);
+  width: var(--bullet-box);
+  height: var(--bullet-box);
+}
+.rich-text ul[data-bullet="mask"] > li::before {
+  background-color: var(--bullet-color, currentColor);
+  mask: var(--bullet-mask) center / contain no-repeat;
+  /* Colour only inside a 1px inset: Chromium's PDF output lets a hairline of
+     the box's edge through the mask, and the shapes sit well inside it. */
+  box-sizing: border-box;
+  padding: 1px;
+  background-clip: content-box;
+}
+.rich-text ul[data-bullet="image"] > li::before {
+  background: var(--bullet-image) center / contain no-repeat;
+}
 .rich-text li p {
   margin: 0;
 }

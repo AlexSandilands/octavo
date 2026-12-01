@@ -2,6 +2,7 @@ import Link from "next/link";
 import { MagazineSettings } from "@/features/magazine/magazine-settings";
 import { SettingsUnavailable } from "@/features/magazine/settings-unavailable";
 import { isAssistantEnabled } from "@/lib/ai";
+import { listBullets } from "@/server/bullets";
 import { listLogos } from "@/server/logos";
 import { requireAdminOrRedirect } from "@/server/session";
 import { getSettingsForAdmin } from "@/server/settings";
@@ -17,9 +18,10 @@ export const dynamic = "force-dynamic";
 // cards renders edits before they are saved.
 export default async function MagazinePage() {
   await requireAdminOrRedirect();
-  const [settings, logos] = await Promise.all([
+  const [settings, logos, bullets] = await Promise.all([
     getSettingsForAdmin(),
     listLogos(),
+    listBullets(),
   ]);
   return (
     <div className="pb-16">
@@ -51,6 +53,7 @@ export default async function MagazinePage() {
           stored={settings.stored}
           defaults={settings.defaults}
           logos={logos}
+          bullets={bullets}
         />
       ) : (
         <SettingsUnavailable />

@@ -197,6 +197,15 @@ export function resolveBundle(input: {
         case "poster":
           site.block.posterImageId = remap(site.block.posterImageId);
           break;
+        case "bullet": {
+          // An image bullet travels as its image; without one, the list
+          // reads as the disc.
+          const kept = remap(site.bullet.imageId);
+          if (kept !== undefined) site.bullet.imageId = kept;
+          else if (site.list.attrs?.size) delete site.list.attrs.bullet;
+          else delete site.list.attrs;
+          break;
+        }
         case "slide": {
           const kept = remap(site.item.imageId);
           // `imageId` is required on a slide, so an unresolved one drops it.

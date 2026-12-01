@@ -6,6 +6,8 @@ import type { LogoListItem } from "@/lib/logos";
 import type { SponsorListItem } from "@/lib/sponsors";
 import type { MeasurementOptions } from "../pdf-import/measure";
 import { createFillMeasurer } from "./measure-fills";
+import { useBulletChoices } from "../bullet-choices";
+import { defaultListAttrs } from "@/lib/bullet-library";
 import type { AssistantSnapshot } from "./use-assistant-chat";
 
 // What the assistant reads, gathered from the editor's own state (#309) and
@@ -54,6 +56,8 @@ export function useAssistantSnapshot({
     [layout, images, sponsorMap, settings, logo, issueNo],
   );
   useEffect(() => () => measurer?.dispose(), [measurer]);
+  const { library: bullets, defaultKey } = useBulletChoices();
+  const defaultBullet = defaultListAttrs(defaultKey, bullets);
 
   const latest = useRef({
     title,
@@ -63,6 +67,8 @@ export function useAssistantSnapshot({
     logos,
     sponsors,
     images,
+    bullets,
+    defaultBullet,
     measurer,
     defaultTextSize: settings.defaultTextSize,
   });
@@ -75,6 +81,8 @@ export function useAssistantSnapshot({
       logos,
       sponsors,
       images,
+      bullets,
+      defaultBullet,
       measurer,
       defaultTextSize: settings.defaultTextSize,
     };
@@ -82,7 +90,10 @@ export function useAssistantSnapshot({
 
   return async () => {
     const now = latest.current;
-    const logoImages = new Set(now.logos.map((l) => l.imageId));
+    const logoImages = new Set([
+      ...now.logos.map((l) => l.imageId),
+      ...now.bullets.map((b) => b.imageId),
+    ]);
     return {
       currentPage: now.curPage + 1,
       issue: {
@@ -90,7 +101,8 @@ export function useAssistantSnapshot({
         theme: now.theme,
         pages: now.pages,
         images: now.images,
-        // Every photo the editor holds for this issue; the library's marks are logos, not photos.
+        // Every photo the editor holds for this issue; the library's marks and
+        // bullets are not photos.
         uploads: Object.keys(now.images).filter((id) => !logoImages.has(id)),
         logos: now.logos.map((l) => ({
           id: l.id,
@@ -99,6 +111,7 @@ export function useAssistantSnapshot({
         })),
         sponsorNames: now.sponsors.map((s) => s.name),
         defaultTextSize: now.defaultTextSize,
+        defaultBullet: now.defaultBullet,
         fills: now.measurer ? await now.measurer.measure(now.pages) : {},
         // The cover tools (#313), placement and style included.
         coverTools: "style" as const,

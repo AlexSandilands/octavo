@@ -3,6 +3,7 @@ import {
   DEFAULT_FOOTER_STYLE,
   DEFAULT_PDF_DOWNLOADS,
   DEFAULT_TEXT_SIZE,
+  DEFAULT_BULLET,
   DEFAULT_REMOVED_MEMBER_COMMENTS,
   DEFAULT_SHOW_RUNNING_HEAD,
   type SiteSettings,
@@ -43,4 +44,6 @@ export const siteDefaults: SiteSettings = {
   removedMemberComments: DEFAULT_REMOVED_MEMBER_COMMENTS,
   // New text starts at M (issue #25), as it always has.
   defaultTextSize: DEFAULT_TEXT_SIZE,
+  // And new lists with the disc (aboard #4).
+  defaultBullet: DEFAULT_BULLET,
 };

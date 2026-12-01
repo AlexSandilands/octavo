@@ -7,6 +7,7 @@
 // block heights (fixtures/assistant/tools-harness.mts); the real one is the
 // editor's (dev-assistant-tools-gate.mts).
 //   npx tsx --tsconfig scripts/tsconfig.json scripts/check-ai-tools.mts
+import { carryBullets } from "../src/lib/rich-text-bullets";
 import { collectImageIds } from "../src/lib/images";
 import type { Block } from "../src/lib/blocks";
 import {
@@ -194,8 +195,11 @@ heading("markdown round trips over the seed's text");
             (n) => n.type !== "paragraph" || (n.content?.length ?? 0) > 0,
           ),
         };
-        // Markdown can't carry colour/font; set_text puts them back.
-        const back = carryPaint(doc, markdownToDoc(docToMarkdown(doc)).doc).doc;
+        // Markdown can't carry colour/font or bullets; set_text puts them back.
+        const back = carryBullets(
+          doc,
+          carryPaint(doc, markdownToDoc(docToMarkdown(doc)).doc).doc,
+        );
         if (JSON.stringify(back) === JSON.stringify(kept)) exact++;
       }
   ok(

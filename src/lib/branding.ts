@@ -89,6 +89,8 @@ export type SiteSettings = Branding & {
   removedMemberComments: RemovedMemberComments;
   /** The size new text blocks start at (issue #25). */
   defaultTextSize: TextSize;
+  /** The bullet new lists start with (aboard #4): a preset or a library id. */
+  defaultBullet: string;
 };
 
 // What removing a member does to their comments, applied at removal time:
@@ -135,6 +137,9 @@ export const DEFAULT_REMOVED_MEMBER_COMMENTS: RemovedMemberComments =
 // New text starts at M, the size every block had before the setting existed.
 export const DEFAULT_TEXT_SIZE: TextSize = "m";
 
+// New lists start with the disc, the only bullet there was before aboard #4.
+export const DEFAULT_BULLET = "disc";
+
 /** The `settings` row as stored: every field nullable, NULL meaning "use the
  *  deployment default". This is the admin form's state as well as the database
  *  shape — the page edits nulls directly so "cleared" stays distinguishable
@@ -151,6 +156,7 @@ export type StoredSettings = {
   commentsEnabled: boolean | null;
   removedMemberComments: RemovedMemberComments | null;
   defaultTextSize: TextSize | null;
+  defaultBullet: string | null;
 };
 
 export const EMPTY_SETTINGS: StoredSettings = {
@@ -165,6 +171,7 @@ export const EMPTY_SETTINGS: StoredSettings = {
   commentsEnabled: null,
   removedMemberComments: null,
   defaultTextSize: null,
+  defaultBullet: null,
 };
 
 /** Stored row + deployment defaults → the values that actually render. Pure and
@@ -192,6 +199,7 @@ export function resolveSettings(
     removedMemberComments:
       stored.removedMemberComments ?? defaults.removedMemberComments,
     defaultTextSize: stored.defaultTextSize ?? defaults.defaultTextSize,
+    defaultBullet: stored.defaultBullet ?? defaults.defaultBullet,
   };
 }
 

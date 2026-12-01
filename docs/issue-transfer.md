@@ -117,7 +117,10 @@ is decided only after every _use_ is resolved:
 - a cover logo element (or `issues.logoId`) pointing at a logo that **matched** a
   destination logo → takes the destination's `logoId` **and** `imageId`, and needs no
   bundled bytes;
-- a **created** sponsor or logo → needs its bundled image.
+- a **created** sponsor or logo → needs its bundled image;
+- a list's picture bullet (content v13) → needs the bundled bytes, like an image
+  block. The bullet library itself never travels: a list holds its own copy of the
+  picture and size, so nothing at the destination has to match it.
 
 So the same source image can be skipped for a matched cover logo and still uploaded
 for an ordinary block on the same page. The rewrite shares its traversal with
@@ -130,7 +133,8 @@ than going silently unrewritten.
 A `sponsorId`, `logoId` or image id the bundle does not supply is emptied rather than
 kept: two databases with a shared ancestry (`pg_dump`) can hold entirely different
 rows under the same id. A montage slide, whose `imageId` is required, is dropped, and
-a montage left empty goes with it. Every clearing is named in the result.
+a montage left empty goes with it. A picture bullet without its image goes back to the
+disc, keeping its size. Every clearing is named in the result.
 
 ### Library matching — destination wins
 

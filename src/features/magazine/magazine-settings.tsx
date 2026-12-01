@@ -14,7 +14,9 @@ import {
   type StoredSettings,
 } from "@/lib/branding";
 import type { LogoListItem } from "@/lib/logos";
+import type { BulletListItem } from "@/lib/bullet-library";
 import { LogosManager } from "@/features/logos/logos-manager";
+import { BulletsManager } from "@/features/bullets/bullets-manager";
 import { updateSettingsAction } from "@/app/admin/magazine/actions";
 import { ResizableSplit } from "./resizable-split";
 import { SettingsFormCard } from "./settings-cards";
@@ -46,6 +48,8 @@ export type SettingsForm = {
   removedMemberComments: RemovedMemberComments;
   /** The size new text blocks start at (#25). */
   defaultTextSize: TextSize;
+  /** The bullet new lists start with (aboard #4): a preset or a library id. */
+  defaultBullet: string;
 };
 
 function toForm(stored: StoredSettings, defaults: SiteSettings): SettingsForm {
@@ -62,6 +66,7 @@ function toForm(stored: StoredSettings, defaults: SiteSettings): SettingsForm {
     removedMemberComments:
       stored.removedMemberComments ?? defaults.removedMemberComments,
     defaultTextSize: stored.defaultTextSize ?? defaults.defaultTextSize,
+    defaultBullet: stored.defaultBullet ?? defaults.defaultBullet,
   };
 }
 
@@ -79,6 +84,7 @@ function toStored(form: SettingsForm): StoredSettings {
     commentsEnabled: form.commentsEnabled,
     removedMemberComments: form.removedMemberComments,
     defaultTextSize: form.defaultTextSize,
+    defaultBullet: form.defaultBullet,
   };
 }
 
@@ -88,12 +94,14 @@ export function MagazineSettings({
   stored,
   defaults,
   logos,
+  bullets,
 }: {
   stored: StoredSettings;
   /** What an empty field falls back to — this deployment's NEXT_PUBLIC_* values
    *  and the shipped footer look. */
   defaults: SiteSettings;
   logos: LogoListItem[];
+  bullets: BulletListItem[];
 }) {
   const router = useRouter();
   const [form, setForm] = useState<SettingsForm>(() =>
@@ -146,6 +154,7 @@ export function MagazineSettings({
           <SettingsFormCard
             form={form}
             defaults={defaults}
+            bullets={bullets}
             onChange={change}
             footer={
               <div className="flex flex-wrap items-center gap-4">
@@ -182,9 +191,12 @@ export function MagazineSettings({
             }
           />
           <LogosManager logos={logos} />
+          <BulletsManager bullets={bullets} />
         </>
       }
-      right={<SettingsPreview settings={preview} logos={logos} />}
+      right={
+        <SettingsPreview settings={preview} logos={logos} bullets={bullets} />
+      }
     />
   );
 }

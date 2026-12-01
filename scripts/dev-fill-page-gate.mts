@@ -236,6 +236,7 @@ const settings: SiteSettings = {
   commentsEnabled: false,
   removedMemberComments: "anonymise",
   defaultTextSize: "m",
+  defaultBullet: "disc",
 };
 
 // The reader spread and the print document render exactly this pair.
