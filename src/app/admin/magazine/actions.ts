@@ -10,6 +10,7 @@ import {
   type StoredSettings,
 } from "@/lib/branding";
 import { requireAdmin } from "@/server/session";
+import { knownBulletKey } from "@/server/bullets";
 import {
   footerSizeSchema,
   textSizeSchema,
@@ -78,7 +79,10 @@ export async function updateSettingsAction(
   const parsed = settingsSchema.safeParse(input);
   if (!parsed.success) return { ok: false, reason: "invalid" };
   try {
-    await updateSettings(parsed.data satisfies StoredSettings);
+    await updateSettings({
+      ...parsed.data,
+      defaultBullet: await knownBulletKey(parsed.data.defaultBullet),
+    } satisfies StoredSettings);
     // Branding reaches the layout, the library, every reader page and the
     // sign-in screen, so the whole tree is stale — including the client router
     // cache, which is what a soft navigation would otherwise serve.

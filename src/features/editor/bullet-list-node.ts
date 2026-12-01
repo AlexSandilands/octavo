@@ -91,9 +91,12 @@ export const StyledBulletList = BulletList.extend<BulletListOptions & Options>({
         () =>
         ({ tr, commands, dispatch }) => {
           const fresh = !innermostIn(tr.selection);
+          // A new list beside a bullet list merges into it; keep that list's
+          // bullet rather than the default's.
+          const beside = fresh ? neighbourList(tr.selection) : undefined;
           if (!commands.toggleList(this.name, this.options.itemTypeName))
             return false;
-          const attrs = this.options.newAttrs();
+          const attrs = beside ?? this.options.newAttrs();
           if (fresh && attrs && dispatch) patchInnermost(tr, attrs);
           return true;
         },
@@ -144,6 +147,32 @@ export function innermostIn(
     if (node.type.name === "orderedList") return null;
   }
   return null;
+}
+
+/** The attrs of a bullet list right beside what toggling would turn into a
+ *  list (the block under the caret, or the numbered list it sits in) — the
+ *  list Tiptap then joins it to. Before wins, as the join keeps the first. */
+function neighbourList(
+  selection: Selection,
+): { bullet: ListBullet | null; size: BulletSize | null } | undefined {
+  const { $from, $to } = selection;
+  let parent = $from.blockRange($to)?.parent;
+  let start = $from.blockRange($to)?.startIndex ?? 0;
+  let end = $from.blockRange($to)?.endIndex ?? 0;
+  for (let d = $from.depth; d > 0; d--) {
+    if ($from.node(d).type.name !== "orderedList") continue;
+    parent = $from.node(d - 1);
+    start = $from.index(d - 1);
+    end = start + 1;
+    break;
+  }
+  if (!parent) return undefined;
+  const before = start > 0 ? parent.child(start - 1) : null;
+  const after = end < parent.childCount ? parent.child(end) : null;
+  const list = [before, after].find((n) => n?.type.name === "bulletList");
+  if (!list) return undefined;
+  const attrs = cleanBulletAttrs(list.attrs);
+  return { bullet: attrs?.bullet ?? null, size: attrs?.size ?? null };
 }
 
 function patchInnermost(

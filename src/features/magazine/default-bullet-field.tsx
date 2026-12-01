@@ -9,8 +9,8 @@ import {
 } from "@/features/bullets/bullet-menu-items";
 
 // The magazine's default bullet (aboard #4): what a new list starts with, by
-// hand, from the assistant or from an imported PDF. Forward-only, like the
-// default text size above it. A deleted library entry reads as the disc.
+// hand or from the assistant. Forward-only, like the default text size above
+// it. A deleted library entry reads as the disc.
 export function DefaultBulletField({
   value,
   bullets,

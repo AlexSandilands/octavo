@@ -3,6 +3,7 @@ import { desc, eq } from "drizzle-orm";
 import { db } from "@/db";
 import { bullets, images, settings } from "@/db/schema";
 import { keyToUrl } from "@/lib/storage";
+import { BULLET_PRESETS } from "@/lib/bullets";
 import type { BulletListItem } from "@/lib/bullet-library";
 import { sweepOrphanedObjects, takeOrphanedImages } from "./asset-cleanup";
 
@@ -37,6 +38,18 @@ export async function listBullets(): Promise<BulletListItem[]> {
       height: row.imageHeight,
     },
   }));
+}
+
+/** A default-bullet key as it may be stored: a preset, or a library id that
+ *  still exists. An entry deleted while the form was open saves as the disc. */
+export async function knownBulletKey(key: string): Promise<string | null> {
+  if ((BULLET_PRESETS as readonly string[]).includes(key)) return key;
+  const [row] = await db
+    .select({ id: bullets.id })
+    .from(bullets)
+    .where(eq(bullets.id, key))
+    .limit(1);
+  return row ? key : null;
 }
 
 export async function createBullet(input: {
