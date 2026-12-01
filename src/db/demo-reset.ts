@@ -23,7 +23,7 @@ import {
   sponsors,
   users,
 } from "./schema";
-import { issueVersions } from "./schema-versions";
+import { deletedPages, issueVersions } from "./schema-versions";
 import { SEED_OBJECT_KEYS, seedIssues, type SeedDb } from "./seed-issues";
 import {
   deleteSeedObjects,
@@ -40,6 +40,7 @@ try {
 const CLEARED: [string, PgTable][] = [
   ["issues", issues],
   ["issue versions", issueVersions],
+  ["binned pages", deletedPages],
   ["comments", comments],
   ["reports", commentReports],
   ["notifications", notifications],

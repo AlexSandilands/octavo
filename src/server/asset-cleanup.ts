@@ -10,7 +10,7 @@ import {
   memberNames,
   sponsors,
 } from "@/db/schema";
-import { issueVersions } from "@/db/schema-versions";
+import { deletedPages, issueVersions } from "@/db/schema-versions";
 import { collectImageIds } from "@/lib/images";
 import { deleteByPrefix, deleteObject, usingLocalStorage } from "@/lib/storage";
 
@@ -34,8 +34,8 @@ import { deleteByPrefix, deleteObject, usingLocalStorage } from "@/lib/storage";
 // same transaction that removed the row it is scanning on behalf of.
 export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 
-// Every image id that anything in the database still points at. Six places
-// can hold a reference and all six are here — an image reachable from any one
+// Every image id that anything in the database still points at. Seven places
+// can hold a reference and all seven are here — an image reachable from any one
 // of them is in use:
 //   - an issue's `content` block tree: image blocks, montage slides, video
 //     poster frames and image bullets, which `collectImageIds` is the single
@@ -43,6 +43,8 @@ export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 //     that references an image is either in both or in neither);
 //   - an issue version's `content` (aboard #51), the same traversal: a version
 //     can be restored, so what it shows must still be there;
+//   - a binned page (aboard #5), the same traversal over its one page: it can
+//     be put back, so its images must survive too;
 //   - `sponsors.logoId`;
 //   - `logos.imageId`, the club's own marks (issue #92). This is the entry that
 //     must never be forgotten: `logos.imageId` CASCADEs, so deleting a mark's
@@ -65,7 +67,7 @@ export type Tx = Parameters<Parameters<typeof db.transaction>[0]>[0];
 // what it returns is exactly "everything that survives".
 //
 // `candidates`, when the caller only asks about some ids, narrows the version
-// scan in the database: versions are many, and only the ones naming a
+// and bin scans in the database: versions are many, and only the ones naming a
 // candidate need to travel. The set is then complete for those ids only.
 export async function collectReferencedImageIds(
   tx: Tx,
@@ -96,6 +98,25 @@ export async function collectReferencedImageIds(
           );
   for (const row of versions) {
     for (const id of collectImageIds(row.content)) referenced.add(id);
+  }
+  const binned =
+    candidates?.length === 0
+      ? []
+      : await tx
+          .select({ page: deletedPages.page })
+          .from(deletedPages)
+          .where(
+            candidates
+              ? or(
+                  ...candidates.map(
+                    (id) =>
+                      sql`position(${id} in ${deletedPages.page}::text) > 0`,
+                  ),
+                )
+              : undefined,
+          );
+  for (const row of binned) {
+    for (const id of collectImageIds({ pages: [row.page] })) referenced.add(id);
   }
 
   const sponsorLogos = await tx

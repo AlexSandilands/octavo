@@ -1,14 +1,13 @@
 import "server-only";
-import { and, desc, eq, inArray, sql } from "drizzle-orm";
+import { and, desc, eq, sql } from "drizzle-orm";
 import { db } from "@/db";
-import { issues, logos } from "@/db/schema";
+import { issues } from "@/db/schema";
 import { issueVersions } from "@/db/schema-versions";
 import {
   ensureCoverFirst,
   issueContentSchema,
   type IssueContent,
 } from "@/lib/blocks";
-import { imageSites } from "@/lib/image-sites";
 import {
   countContent,
   KEEP_VERSIONS,
@@ -17,6 +16,8 @@ import {
   type VersionReason,
 } from "@/lib/issue-versions";
 import type { Tx } from "./asset-cleanup";
+import { unlinkMissingLogos } from "./logos";
+import { binRemovedPages } from "./page-bin";
 
 // Draft version history (aboard #51). Versions are taken by the server inside
 // every content write, never asked for by the editor, so an editor opened
@@ -157,6 +158,12 @@ export async function saveContentKeepingVersions(
       after: countContent(content),
     });
     if (reason) await keepCurrent(tx, id, reason, issue.counts, now);
+    await binRemovedPages(
+      tx,
+      id,
+      content.pages.map((p) => p.id),
+      now,
+    );
 
     return { ok: true, revision: await writeContent(tx, id, content) };
   });
@@ -252,34 +259,18 @@ export async function restoreVersion(
     };
     const unlinkedLogos = await unlinkMissingLogos(tx, content);
 
-    await keepCurrent(tx, issueId, "before-restore", issue.counts, new Date());
+    const now = new Date();
+    await keepCurrent(tx, issueId, "before-restore", issue.counts, now);
+    await binRemovedPages(
+      tx,
+      issueId,
+      content.pages.map((p) => p.id),
+      now,
+    );
     return {
       ok: true,
       revision: await writeContent(tx, issueId, content),
       unlinkedLogos,
     };
   });
-}
-
-async function unlinkMissingLogos(
-  tx: Tx,
-  content: IssueContent,
-): Promise<number> {
-  const elements = [...imageSites(content)].flatMap((site) =>
-    site.kind === "coverLogo" && site.element.logoId ? [site.element] : [],
-  );
-  if (elements.length === 0) return 0;
-  const ids = [...new Set(elements.map((e) => e.logoId!))];
-  const found = await tx
-    .select({ id: logos.id })
-    .from(logos)
-    .where(inArray(logos.id, ids));
-  const present = new Set(found.map((row) => row.id));
-  let unlinked = 0;
-  for (const element of elements) {
-    if (present.has(element.logoId!)) continue;
-    delete element.logoId;
-    unlinked += 1;
-  }
-  return unlinked;
 }

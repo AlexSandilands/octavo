@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo, useRef, useState } from "react";
+import { useMemo, useRef, useState } from "react";
 import { type IssueContent } from "@/lib/blocks";
 import {
   DndContext,
@@ -58,7 +58,8 @@ import { usePanelWidth } from "./side-panel/use-panel-width";
 import { useSurfaces } from "./side-panel/use-surfaces";
 import { useEditorAssistant } from "./assistant/use-editor-assistant";
 import { AssistantEditingNote } from "./assistant/editing-note";
-import { DeletedPageToast } from "./deleted-page-toast";
+import { DeletedPageToast, useDeletedPageToast } from "./deleted-page-toast";
+import { binsPage } from "@/lib/page-bin";
 
 // Extends FooterReserve: the footer this issue's pages were laid out against
 // (issue #128) is what the canvas draws and measures overflow against, whatever
@@ -140,6 +141,7 @@ export function Editor({
     addPage,
     reorderPages,
     deletePage,
+    restorePage,
   } = useEditorPages(issue.content, settings.defaultTextSize);
   // imageId → resolved image, seeded from the server and grown as uploads land,
   // so the canvas previews an image the moment it's uploaded. The library's
@@ -148,11 +150,7 @@ export function Editor({
     ...Object.fromEntries(logos.map((l) => [l.imageId, l.image])),
     ...initialImages,
   }));
-  const [deletedPage, setDeletedPage] = useState<{
-    number: number;
-    key: number;
-  } | null>(null);
-  const dismissDeleted = useCallback(() => setDeletedPage(null), []);
+  const deleted = useDeletedPageToast();
   const [title, setTitle] = useState(issue.title);
   // The stored theme, normalised to an enabled one so the picker and the state
   // agree; an unknown or disabled value degrades to the deployment default.
@@ -224,6 +222,8 @@ export function Editor({
     logo,
     issueNo,
   };
+  const registerImages = (added: ImageMap) =>
+    setImages((old) => ({ ...old, ...added }));
   const importer = usePdfInsertion({
     pages,
     curPage,
@@ -232,7 +232,7 @@ export function Editor({
     flushSave,
     applyImport,
     ...look,
-    registerImages: (added) => setImages((old) => ({ ...old, ...added })),
+    registerImages,
   });
 
   // Drag from the handle, or move with the keyboard once the handle is focused.
@@ -351,11 +351,8 @@ export function Editor({
                 onReorder={reorderPages}
                 onAddPage={addPage}
                 onDeletePage={(i) => {
+                  deleted.announce(i + 1, binsPage(pages[i]!));
                   deletePage(i);
-                  setDeletedPage((d) => ({
-                    number: i + 1,
-                    key: (d?.key ?? 0) + 1,
-                  }));
                 }}
                 onToggleAddMenu={() => setAddMenu((v) => !v)}
                 onCloseAddMenu={() => setAddMenu(false)}
@@ -367,13 +364,14 @@ export function Editor({
               className="bg-canvas relative flex min-w-0 flex-1 flex-col overflow-hidden"
             >
               {assistantTools.running && <AssistantEditingNote />}
-              {deletedPage !== null && (
+              {deleted.deleted !== null && (
                 <DeletedPageToast
-                  key={deletedPage.key}
-                  number={deletedPage.number}
+                  key={deleted.deleted.key}
+                  number={deleted.deleted.number}
+                  binned={deleted.deleted.binned}
                   top={historyTop}
                   onUndo={undo}
-                  onDismiss={dismissDeleted}
+                  onDismiss={deleted.dismiss}
                 />
               )}
               {/* Not while the inspector is up: it spans the stage's height. */}
@@ -474,6 +472,8 @@ export function Editor({
               dropRef={dropRef}
               assistant={assistant.side}
               restoreVersion={restoreVersion}
+              bin={{ look, restore: restorePage, registerImages }}
+              saved={status === "saved"}
             />
           </div>
           <DragOutGhost
