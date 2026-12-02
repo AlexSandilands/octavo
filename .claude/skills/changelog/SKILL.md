@@ -25,5 +25,11 @@ description: Write the client-facing release email. Runs `npm run changelog`, tu
      describe the change honestly.
    - Keep the split: features under `# New features`, fixes that a reader would have
      noticed under `# Fixes and improvements`. Delete the rest.
-3. Run `npm run changelog` again to render and open the preview, and tell the user what
-   you merged or left out of the highlights so they can restore any they want.
+   - **Subject line.** Once the entries are settled, offer the user three or four
+     subjects in the form `Octavo Update: <summary>`, each naming the biggest one or two
+     entries in plain words ("Octavo Update: A Page Bin and Custom Bullets"), and let them
+     pick one or write their own. Put the choice on the `Subject:` line above the first
+     `# Section`, replacing the drafted `Octavo Update: <Month Year>`.
+3. Run `npm run changelog` again to render and open the preview. Tell the user the
+   subject line it shows (copyable from the preview's **Subject line** box), and what you
+   merged or left out of the highlights so they can restore any they want.

@@ -44,7 +44,8 @@ Generates an editable HTML email from the latest release tag to HEAD and opens i
                         drafted from the pull requests when it does not exist)
   --product <name>      product name in the email (default: Octavo)
   --title <text>        email headline
-  --subject <text>      Proton composer subject
+  --subject <text>      email subject, over the notes' Subject: line; a bare
+                        summary gets the "<product> Update: " prefix
   --include-internal    include docs, chores, tests and CI changes
   --no-open             write the file without opening a browser
   --help                show this help`;
@@ -95,12 +96,19 @@ function slug(value: string): string {
   return value.replace(/[^A-Za-z0-9.-]+/g, "-").replace(/^-|-$/g, "");
 }
 
-function formattedDate(value: Date): string {
+function monthYear(value: Date): string {
   return new Intl.DateTimeFormat("en-NZ", {
-    day: "numeric",
     month: "long",
     year: "numeric",
   }).format(value);
+}
+
+/** "<product> Update: <summary>", leaving a line that already has the prefix as written. */
+function withPrefix(product: string, subject: string): string {
+  const prefix = `${product} Update:`;
+  return subject.toLowerCase().startsWith(prefix.toLowerCase())
+    ? subject
+    : `${prefix} ${subject}`;
 }
 
 function openBrowser(path: string): void {
@@ -138,8 +146,7 @@ function main(): void {
 
   const date = new Date();
   const title = options.title ?? `What’s new in ${options.product}`;
-  const subject =
-    options.subject ?? `${options.product} update — ${formattedDate(date)}`;
+  const fallbackSubject = withPrefix(options.product, monthYear(date));
   const range = `${slug(from)}-to-${slug(options.to)}`;
   const outPath = resolve(options.out ?? `.data/changelog-email-${range}.html`);
   const notesPath = resolve(
@@ -151,10 +158,17 @@ function main(): void {
   // The prose lives in a notes file the author edits between runs; the first
   // run drafts it from the pull requests so there is always something to render.
   const notesDrafted = !existsSync(notesPath);
-  if (notesDrafted) writeFileSync(notesPath, draftNotes(changes));
-  let sections = parseNotes(readFileSync(notesPath, "utf8"));
-  if (!sections.length) sections = parseNotes(draftNotes(changes));
+  if (notesDrafted)
+    writeFileSync(notesPath, draftNotes(changes, fallbackSubject));
+  const notes = parseNotes(readFileSync(notesPath, "utf8"));
+  let sections = notes.sections;
+  if (!sections.length)
+    sections = parseNotes(draftNotes(changes, fallbackSubject)).sections;
   embedImages(sections, dirname(notesPath));
+  const summary = options.subject ?? notes.subject;
+  const subject = summary
+    ? withPrefix(options.product, summary)
+    : fallbackSubject;
 
   const html = renderChangelogPage({
     product: options.product,
@@ -179,6 +193,7 @@ function main(): void {
       ? `Drafted highlights in ${notesPath} — write the client-facing wording there and re-run`
       : `Highlights read from ${notesPath}`,
   );
+  console.log(`Subject: ${subject}`);
   console.log(`Wrote ${outPath}`);
   if (options.open) {
     openBrowser(outPath);
