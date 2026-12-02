@@ -22,6 +22,10 @@ const SECTION_TITLES = {
 const HEADER = `<!--
   Changelog highlights — the client-facing part of the email.
 
+  The "Subject:" line above the first section is the email's subject. Write a
+  short summary of the biggest highlights after the prefix, e.g.
+  "Subject: Octavo Update: A Page Bin and Custom Bullets".
+
   "# Heading" starts a section, "## Headline" starts a highlight and the lines
   beneath it are its prose (a blank line starts a new paragraph, **bold** works).
   A line "![caption](shot.png)" adds a screenshot under the highlight, embedded
@@ -33,9 +37,10 @@ const HEADER = `<!--
   Delete anything not worth a mention. Re-run \`npm run changelog\` to render.
 -->`;
 
-/** Starter notes: one highlight per user-facing pull request, prose left to write. */
-export function draftNotes(changes: ChangelogItem[]): string {
-  const blocks = [HEADER];
+/** Starter notes: the fallback subject, then one highlight per user-facing pull
+ *  request, prose left to write. */
+export function draftNotes(changes: ChangelogItem[], subject: string): string {
+  const blocks = [HEADER, `Subject: ${subject}`];
   for (const kind of ["feature", "improvement", "internal"] as const) {
     const items = changes.filter((change) => change.kind === kind);
     if (!items.length) continue;
@@ -53,7 +58,14 @@ export function draftNotes(changes: ChangelogItem[]): string {
 
 const IMAGE = /^!\[([^\]|]*)(?:\|(\d+))?\]\(([^)]+)\)$/;
 
-export function parseNotes(text: string): NotesSection[] {
+const SUBJECT = /^subject:\s*(.*)$/i;
+
+/** The notes' optional `Subject:` line (only before the first heading) and their sections. */
+export function parseNotes(text: string): {
+  subject?: string;
+  sections: NotesSection[];
+} {
+  let subject: string | undefined;
   const sections: NotesSection[] = [];
   let section: NotesSection | null = null;
   let highlight: Highlight | null = null;
@@ -61,7 +73,9 @@ export function parseNotes(text: string): NotesSection[] {
 
   for (const raw of text.replace(/<!--[\s\S]*?-->/g, "").split("\n")) {
     const line = raw.trim();
-    if (line.startsWith("## ")) {
+    if (!section && !highlight && SUBJECT.test(line)) {
+      subject = line.match(SUBJECT)![1]!.trim() || undefined;
+    } else if (line.startsWith("## ")) {
       if (!section) {
         section = { title: SECTION_TITLES.feature, highlights: [] };
         sections.push(section);
@@ -96,5 +110,8 @@ export function parseNotes(text: string): NotesSection[] {
       }
     }
   }
-  return sections.filter((entry) => entry.highlights.length);
+  return {
+    subject,
+    sections: sections.filter((entry) => entry.highlights.length),
+  };
 }
