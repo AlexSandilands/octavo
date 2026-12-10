@@ -166,6 +166,7 @@ export function useAssistantTools({
             defaultTextSize: issue.defaultTextSize,
             defaultBullet: issue.defaultBullet,
             logos: issue.logos,
+            bullets: issue.bullets,
             reply,
             read: (args) => readPage(args, issue),
             view: (tool, args) =>

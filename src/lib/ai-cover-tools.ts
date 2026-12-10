@@ -9,6 +9,7 @@ import {
   coverShadowSchema,
 } from "./cover-appearance";
 import { COVER_HEADLINE_SIZES } from "./cover-elements";
+import { BULLET_SIZES } from "./bullets";
 
 const id = z
   .string()
@@ -19,6 +20,15 @@ const color = coverColorSchema.describe(
   "A palette name (paper, ink, green, blue, sage, stone) or #rrggbb.",
 );
 const shadow = coverShadowSchema.describe("Text shadow.");
+// A story's marker beside each entry (#322); only when the author asks for one.
+const marker = z
+  .string()
+  .min(1)
+  .max(300)
+  .describe(
+    "A marker beside each story line: none, a shape (disc, circle, square, diamond, chevron, arrow, check, dash, star) or a bullet picture's name as listed.",
+  );
+const markerSize = z.enum(BULLET_SIZES).describe("Marker size: s, m or l.");
 
 export const aiCoverToolSchemas = {
   set_cover_background: z
@@ -87,6 +97,8 @@ export const aiCoverToolSchemas = {
           "Print each linked story's page number (default: on when linked).",
         )
         .optional(),
+      marker: marker.optional(),
+      markerSize: markerSize.optional(),
     })
     .strict(),
   add_details: z
@@ -150,6 +162,8 @@ export const aiCoverToolSchemas = {
       background: color.optional(),
       shadow: shadow.optional(),
       shadowColor: color.optional(),
+      marker: marker.describe("Stories only. " + marker.description).optional(),
+      markerSize: markerSize.optional(),
     })
     .strict(),
   style_cover_page: z
@@ -179,7 +193,7 @@ export const aiCoverToolDescriptions: Record<AiCoverToolName, string> = {
   set_masthead:
     "Set the cover's masthead: the magazine's big title, with an optional kicker line above it. Creates it top left if the cover has none; the automatic small magazine-name line is turned off.",
   add_story:
-    "Add a story panel to the cover (it goes center left, or the first clear spot if something is there): one to six cover lines, each linked to an interior heading (headingId, so it shows that page's number and follows renames) and/or with its own cover wording (title) and a short description. headlineSize: compact | list | large | display (display = one big lead story).",
+    "Add a story panel to the cover (it goes center left, or the first clear spot if something is there): one to six cover lines, each linked to an interior heading (headingId, so it shows that page's number and follows renames) and/or with its own cover wording (title) and a short description. headlineSize: compact | list | large | display (display = one big lead story). No marker beside the lines unless the author asks for one.",
   add_details:
     "Add the issue details line (e.g. season and edition), optionally with the issue number. It goes top right, or the first clear spot if something is there.",
   add_logo:
@@ -189,7 +203,7 @@ export const aiCoverToolDescriptions: Record<AiCoverToolName, string> = {
   place_cover_item:
     "Place a cover item on the cover's 3×3 grid: column left|center|right, row top|center|bottom, width narrow|medium|wide, text align left|center|right. Width is a share of the whole page: a wide item fills its row; two medium items fit side by side in the left and right columns, but a medium or wide item in the center column reaches into both sides. Items in the same cell stack top to bottom in `order`. textSize scales its type.",
   style_cover_item:
-    "Style a cover item: its text colour, a panel behind it (panelShape block = a box, text = hugging each line) and the panel's colour, and a text shadow and its colour.",
+    "Style a cover item: its text colour, a panel behind it (panelShape block = a box, text = hugging each line) and the panel's colour, and a text shadow and its colour; on a story, the marker beside each line (none to remove it).",
   style_cover_page:
     "Cover-wide defaults: the text colour and shadow every item inherits, the theme's decorative frame, the automatic small magazine-name line, and the rule (lines and diamond) under the masthead title.",
 };

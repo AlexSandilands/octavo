@@ -217,7 +217,9 @@ renders story lists, issue details and logos across the editor, reader, thumbnai
 "Inside this issue" in the inspector), one to six linked or free-standing stories, and a stored
 `headlineSize` stepping the headline from 18px to 36px (the description stays at body size).
 Optional `headlineFont` and `headlineWeight` choose a default for its headlines;
-selected words can override it. Full-range fonts use separate self-hosted aliases
+selected words can override it. An optional marker (`bullet`/`bulletSize`, #322: a bullet preset
+or a bullet-library picture) leads the first line of each entry, hung in a gutter when the item
+is left-aligned and set beside the words when it is centred or right-aligned. Full-range fonts use separate self-hosted aliases
 so legacy pages retain their appearance; see [cover typography](cover-typography.md).
 `coverSources` derives section titles and page numbers from live headings;
 only an explicitly authored cover title overrides that reference. Logos use the ordinary ImageMap

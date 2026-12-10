@@ -30,6 +30,7 @@ export function CoverElementFields({
         sources={sources}
         afterPage={afterPage}
         onChange={onChange}
+        onRegisterImage={onRegisterImage}
       />
     );
   if (element.type === "details")

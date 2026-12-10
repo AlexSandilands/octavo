@@ -205,3 +205,161 @@
 .cover-issue-details .cover-text-editor p {
   display: inline;
 }
+
+/* A Story's optional marker (#322, src/lib/bullets.ts): one per entry, drawn
+   inline at the start of its first line of copy and centred on that line, so
+   it stays beside the words at every alignment; left-aligned entries hang it
+   in a gutter so wrapped lines align. --marker-text is that line's type size,
+   --bullet-box the marker's in ems of it. */
+.cover-story-entry[data-first="headline"] {
+  --marker-text: calc(var(--cover-headline, 23px) * var(--cover-text-scale, 1));
+}
+.cover-story-entry[data-first="description"] {
+  --marker-text: calc(15px * var(--cover-text-scale, 1));
+}
+.cover-grid-mobile .cover-story-entry[data-first="headline"] {
+  --marker-text: calc(
+    (var(--cover-mobile-text, 19px) + var(--cover-headline-grow, 5px)) *
+      var(--cover-text-scale, 1)
+  );
+}
+.cover-grid-mobile .cover-story-entry[data-first="description"] {
+  --marker-text: calc(
+    var(--cover-mobile-text, 19px) * var(--cover-text-scale, 1)
+  );
+}
+.cover-story-entry {
+  /* Held to 1.5× the line's type, so a large picture stays clear of the
+     heading above and the entry below. */
+  --marker-box: min(
+    var(--bullet-box-em) * var(--marker-text),
+    1.5 * var(--marker-text)
+  );
+  --marker-gap: calc(0.45 * var(--marker-text));
+}
+.cover-positioned:not([data-align="center"], [data-align="right"])
+  .cover-story-entry {
+  padding-inline-start: calc(var(--marker-box) + var(--marker-gap));
+}
+/* The lead is the first copy line: the reader's headline (or description)
+   itself, or the first paragraph inside the editor's field. */
+.cover-story-entry [data-marker-lead="inline"]::before,
+.cover-story-entry
+  [data-marker-lead="editor"]
+  .ProseMirror
+  > p:first-child::before {
+  content: "";
+  display: inline-block;
+  width: var(--marker-box);
+  height: var(--marker-box);
+  /* Centred on the line without making it taller. */
+  vertical-align: middle;
+  margin-block: calc(var(--marker-box) / -2);
+  margin-inline-end: var(--marker-gap);
+}
+.cover-positioned:not([data-align="center"], [data-align="right"])
+  [data-marker-lead="inline"]::before,
+.cover-positioned:not([data-align="center"], [data-align="right"])
+  [data-marker-lead="editor"]
+  .ProseMirror
+  > p:first-child::before {
+  margin-inline-start: calc(-1 * (var(--marker-box) + var(--marker-gap)));
+}
+.cover-story-entry[data-marker="mask"] [data-marker-lead="inline"]::before,
+.cover-story-entry[data-marker="mask"]
+  [data-marker-lead="editor"]
+  .ProseMirror
+  > p:first-child::before {
+  background-color: var(--cover-ink, currentColor);
+  mask: var(--bullet-mask) center / contain no-repeat;
+  /* As a list's: Chromium's PDF output lets the box's edge through the mask. */
+  box-sizing: border-box;
+  padding: 1px;
+  background-clip: content-box;
+}
+.cover-story-entry[data-marker="image"] [data-marker-lead="inline"]::before,
+.cover-story-entry[data-marker="image"]
+  [data-marker-lead="editor"]
+  .ProseMirror
+  > p:first-child::before {
+  background: var(--bullet-image) center / contain no-repeat;
+}
+
+/* A panel that fits each line: the marker rides inside the first line's band
+   (so it keeps the panel's contrast), painted above the bands like the ink,
+   and is not hung, since each line is its own band. */
+.cover-treatment[data-cover-panel="true"][data-cover-panel-shape="text"]
+  .cover-story-entry {
+  padding-inline-start: 0;
+}
+.cover-treatment[data-cover-panel="true"][data-cover-panel-shape="text"]
+  [data-marker-lead="inline"]::before,
+.cover-treatment[data-cover-panel="true"][data-cover-panel-shape="text"]
+  [data-marker-lead="editor"]
+  .ProseMirror
+  > p:first-child::before {
+  content: none;
+}
+.cover-treatment[data-cover-panel="true"][data-cover-panel-shape="text"]
+  [data-marker-lead="inline"]
+  > .cover-line::before,
+.cover-treatment[data-cover-panel="true"][data-cover-panel-shape="text"]
+  [data-marker-lead="editor"]
+  .ProseMirror
+  > p:first-child
+  > .cover-line::before {
+  content: "";
+  position: relative;
+  display: inline-block;
+  width: var(--marker-box);
+  height: var(--marker-box);
+  vertical-align: middle;
+  margin-block: calc(var(--marker-box) / -2);
+  margin-inline-end: var(--marker-gap);
+}
+.cover-treatment[data-cover-panel="true"][data-cover-panel-shape="text"]
+  .cover-story-entry[data-marker="mask"]
+  [data-marker-lead="inline"]
+  > .cover-line::before,
+.cover-treatment[data-cover-panel="true"][data-cover-panel-shape="text"]
+  .cover-story-entry[data-marker="mask"]
+  [data-marker-lead="editor"]
+  .ProseMirror
+  > p:first-child
+  > .cover-line::before {
+  background-color: var(--cover-ink, currentColor);
+  mask: var(--bullet-mask) center / contain no-repeat;
+  box-sizing: border-box;
+  padding: 1px;
+  background-clip: content-box;
+}
+.cover-treatment[data-cover-panel="true"][data-cover-panel-shape="text"]
+  .cover-story-entry[data-marker="image"]
+  [data-marker-lead="inline"]
+  > .cover-line::before,
+.cover-treatment[data-cover-panel="true"][data-cover-panel-shape="text"]
+  .cover-story-entry[data-marker="image"]
+  [data-marker-lead="editor"]
+  .ProseMirror
+  > p:first-child
+  > .cover-line::before {
+  background: var(--bullet-image) center / contain no-repeat;
+}
+
+/* A field still empty shows its placeholder, not a marker over it (over the
+   Fit-text rules too, which out-rank this selector). */
+[data-marker-lead="editor"]
+  .cover-text-editor:is(
+    :has(> p:only-child .cover-line-ink:empty),
+    :has(> p:only-child .cover-line-ink > br:only-child)
+  )
+  > p::before,
+[data-marker-lead="editor"]
+  .cover-text-editor:is(
+    :has(> p:only-child .cover-line-ink:empty),
+    :has(> p:only-child .cover-line-ink > br:only-child)
+  )
+  > p
+  > .cover-line::before {
+  content: none !important;
+}
