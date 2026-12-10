@@ -190,4 +190,11 @@ export async function coverFreeChecks() {
       }) === "right",
     "an unlocked item keeps to its side on the phone",
   );
+  ok(
+    freeColumn(
+      { ...DEFAULT_COVER_PLACEMENT, free: { x: 41, y: 30 } },
+      (100 / 560) * 100,
+    ) === "center",
+    "a 100px logo dragged to the middle stays centred, whatever its band",
+  );
 }

@@ -2,7 +2,7 @@ import { appearanceVars, type CoverAppearance } from "@/lib/cover-appearance";
 import type { CSSProperties, ReactNode } from "react";
 import { coverTextScale, type CoverPlacement } from "@/lib/cover-elements";
 import { freeColumn, readingSpot } from "@/lib/cover-free";
-import { PAGE_H, PAGE_PAD } from "./page-frame";
+import { PAGE_H, PAGE_PAD, PAGE_W } from "./page-frame";
 
 export type CoverEntry = {
   id: string;
@@ -96,13 +96,17 @@ function readingGroups(entries: CoverEntry[]): Group[] {
       groups.push({
         row,
         // An unlocked logo keeps to its side of the phone's one column.
-        column: freeColumn(entry.placement),
+        column: freeColumn(entry.placement, widthOf(entry)),
         free: free ? true : undefined,
         entries: [entry],
       });
   }
   return groups;
 }
+
+/** A logo's or photo's own width in % of the grid; undefined takes the band. */
+const widthOf = (e: CoverEntry) =>
+  e.logoSize ? (e.logoSize / (PAGE_W - 2 * PAGE_PAD)) * 100 : e.imageWidth;
 
 function Entry({ entry, mobile }: { entry: CoverEntry; mobile: boolean }) {
   const free = !mobile ? entry.placement.free : undefined;

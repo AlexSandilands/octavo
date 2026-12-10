@@ -111,10 +111,12 @@ export function readingSpot(p: CoverPlacement): { x: number; y: number } {
 }
 
 /** The side an unlocked item leans to, for the phone's one column. */
-export const freeColumn = (p: CoverPlacement): CoverPlacement["column"] =>
-  p.free
-    ? nearestCell({ ...p.free, w: WIDTH_SHARE[p.width] * 100, h: 0 }, p).column
-    : p.column;
+export const freeColumn = (
+  p: CoverPlacement,
+  /** Its real width in % of the grid (a logo's or photo's), else its band's. */
+  width = WIDTH_SHARE[p.width] * 100,
+): CoverPlacement["column"] =>
+  p.free ? nearestCell({ ...p.free, w: width, h: 0 }, p).column : p.column;
 
 /** "unlocked at 12% across, 60% down", as the assistant reads it. */
 export const freeWords = (free: CoverFree) =>
