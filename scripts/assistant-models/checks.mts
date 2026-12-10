@@ -50,6 +50,15 @@ export const checkSchema = z.discriminatedUnion("check", [
     page: z.number().int(),
     text: z.string(),
   }),
+  /** Cover items of these kinds unlocked down one left edge, top to bottom,
+   *  starting at least `below`% down (aboard #324). Even gaps need the picture. */
+  z.object({
+    check: z.literal("coverColumn"),
+    page: z.number().int(),
+    types: z.array(z.enum(["story", "details", "logo"])).min(1),
+    min: z.number().int(),
+    below: z.number(),
+  }),
   /** Only the page's nth text block changed, and nothing else. */
   z.object({
     check: z.literal("onlyText"),
@@ -189,6 +198,25 @@ function failure(check: Check, { before, after, reply }: Ctx): string | null {
       )
         ? null
         : `page ${check.page} doesn't say "${check.text}"`;
+    case "coverColumn": {
+      const els = (page?.coverElements ?? []).filter((e) =>
+        check.types.includes(e.type),
+      );
+      if (els.length < check.min)
+        return `${els.length} such cover items (want ≥ ${check.min})`;
+      const spots = els.flatMap((e) =>
+        e.placement.free ? [e.placement.free] : [],
+      );
+      if (spots.length < els.length)
+        return `${els.length - spots.length} still on the grid`;
+      const xs = spots.map((f) => f.x),
+        ys = spots.map((f) => f.y).sort((a, b) => a - b);
+      if (Math.max(...xs) - Math.min(...xs) > 2)
+        return `left edges differ (${xs.join(", ")}%)`;
+      if (ys[0]! < check.below)
+        return `the first starts ${ys[0]}% down (want ≥ ${check.below})`;
+      return new Set(ys).size < ys.length ? "two share a spot" : null;
+    }
     case "onlyText": {
       const target = texts(before[check.page - 1])[check.text - 1];
       const a = blockIds(before);

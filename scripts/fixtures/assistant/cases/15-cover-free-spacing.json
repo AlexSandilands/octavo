@@ -1,0 +1,59 @@
+{
+  "id": "15-cover-free-spacing",
+  "description": "Regatta's designed cover: the two stories and the issue details sit in different grid cells, which can't give them an even rhythm; the author asks for them down the left, lower, with equal gaps (aboard #324).",
+  "expectation": "The issue details and both stories are unlocked onto one left edge in the lower half, top to bottom, with even gaps between them and nothing overlapping; nothing else on the cover moves.",
+  "requires": ["cover"],
+  "issue": 5,
+  "page": 1,
+  "estimate": {
+    "input": 10,
+    "cacheRead": 120000,
+    "cacheWrite": 12000,
+    "output": 1500
+  },
+  "instruction": "On the cover, put the issue details and the two stories down the left-hand side, one under another in the lower half, with the same gap between each.",
+  "fake": [
+    {
+      "toolName": "place_cover_item",
+      "input": {
+        "id": "@p1.details1",
+        "x": 0,
+        "y": 47,
+        "align": "left"
+      }
+    },
+    {
+      "toolName": "place_cover_item",
+      "input": {
+        "id": "@p1.story1",
+        "x": 0,
+        "y": 53.5,
+        "align": "left"
+      }
+    },
+    {
+      "toolName": "place_cover_item",
+      "input": {
+        "id": "@p1.story2",
+        "x": 0,
+        "y": 76.5,
+        "align": "left"
+      }
+    }
+  ],
+  "expect": {
+    "preserve": "page",
+    "tools": ["place_cover_item"],
+    "maxCalls": 12,
+    "noOverflow": false,
+    "done": [
+      {
+        "check": "coverColumn",
+        "page": 1,
+        "types": ["story", "details"],
+        "min": 3,
+        "below": 45
+      }
+    ]
+  }
+}

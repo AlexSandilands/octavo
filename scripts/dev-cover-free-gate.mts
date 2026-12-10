@@ -293,18 +293,16 @@ await withCoverFixture(base, async (f) => {
   );
   // A cover heading (a block, not an element) unlocks, nudges and locks too.
   const masthead = canvas.locator('[data-block-id="masthead"]');
-  const mastheadAt = async () =>
-    (await stored()).pages[0]!.blocks.find((b) => b.id === "masthead")!;
+  const mastAt = (c: IssueContent) => {
+    const b = c.pages[0]!.blocks.find((x) => x.id === "masthead");
+    return b?.type === "heading" ? b.coverPlacement : undefined;
+  };
   await masthead.click({ position: { x: 4, y: 4 } });
   await masthead
     .getByRole("button", { name: "Unlock to move freely", exact: true })
     .click();
-  await waitSaved((c) =>
-    Boolean(
-      c.pages[0]!.blocks.find((b) => b.id === "masthead")?.coverPlacement?.free,
-    ),
-  );
-  const m0 = (await mastheadAt()).coverPlacement!.free!;
+  await waitSaved((c) => Boolean(mastAt(c)?.free));
+  const m0 = mastAt(await stored())!.free!;
   await masthead
     .getByRole("button", {
       name: "Move (drag, or use the arrow keys)",
@@ -313,20 +311,13 @@ await withCoverFixture(base, async (f) => {
     .focus();
   await page.keyboard.press("Shift+ArrowDown");
   await waitSaved(
-    (c) =>
-      c.pages[0]!.blocks.find((b) => b.id === "masthead")?.coverPlacement?.free
-        ?.y ===
-      Math.round((m0.y + 5) * 10) / 10,
+    (c) => mastAt(c)?.free?.y === Math.round((m0.y + 5) * 10) / 10,
   );
   await masthead
     .getByRole("button", { name: "Lock to the grid", exact: true })
     .click();
-  await waitSaved(
-    (c) =>
-      !c.pages[0]!.blocks.find((b) => b.id === "masthead")?.coverPlacement
-        ?.free,
-  );
-  const m1 = (await mastheadAt()).coverPlacement!;
+  await waitSaved((c) => !mastAt(c)?.free);
+  const m1 = mastAt(await stored())!;
   assert.deepEqual([m1.row, m1.column], ["top", "left"]);
   await canvas.click({ position: { x: 5, y: 5 } });
   const editor = await boxes(canvas);

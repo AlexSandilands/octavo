@@ -206,7 +206,11 @@ Claude Haiku 4.5 and Sonnet 5, about $3.60), which epic #306's children replaced
     there, and the automatic magazine-name line turned off; changed words keep the typeface the inspector set, a line
     that didn't change keeps all its lettering), `add_story` (1–6 items, each a real interior heading id or its own
     title), `add_details`, `add_logo` (by its library name), `remove_cover_item`.
-  - **Place and style:** `place_cover_item` (the 3×3 grid, width, align, text size, order) and `style_cover_item` /
+  - **Place and style:** `place_cover_item` (the 3×3 grid, width, align, text size, order — or, aboard #324, an
+    unlocked spot: `x`/`y`, the item's top-left corner in % of the page inside its margins, the cover map's own terms,
+    so "the three stories lower down the left with equal gaps" is three placements from measured heights; a cell or
+    `lock: true` puts it back on the grid, `lock` alone into the cell it would move least to reach, measured first;
+    `assistant/cover-place.ts`) and `style_cover_item` /
     `style_cover_page` (text colour, panel and panel shape, shadow and its colour, the frame, the automatic
     magazine-name line). **No font or weight arguments:** fonts stay with the cover inspector until a fixture run
     shows the model using them well.
@@ -226,7 +230,7 @@ Claude Haiku 4.5 and Sonnet 5, about $3.60), which epic #306's children replaced
     issue details, 1 logo.") and the editor's own layout warnings in words: a story linked to a heading that's gone,
     an item past the page margin, two items overlapping. The cover is laid out off screen with the reader's
     `PageBlocks` (`measure-page.tsx`) and read with `readCoverWarnings()`, the function the inspector's warnings use.
-    Then the **cover map** (`assistant/cover-map.ts`): each item by kind and id, its cell and width, and where it
+    Then the **cover map** (`assistant/cover-map.ts`): each item by kind and id, its cell (or "unlocked") and width, and where it
     measured as shares of the page across and down; the cells nothing touches; what overlaps what, by id. Before it
     the model heard only "Story overlaps logo" and moved items back and forth until the move rule stopped it; with it
     (2026-10-08, cases 12–14 ×3, Haiku 5.5) 8 of 9 covers ended with nothing overlapping (5 of 9 before) in under half
@@ -340,8 +344,8 @@ Claude Haiku 4.5 and Sonnet 5, about $3.60), which epic #306's children replaced
   happens:
   - more than **40 tool calls** in the run (`RUN_CALL_LIMIT`; the 41st call's result is never sent);
   - the **same block is moved more than twice** (`RUN_MOVE_LIMIT`);
-  - a **cover item goes back to a spot** (cell and width) it already had this run, or is placed more than four
-    times (`RUN_COVER_MOVE_LIMIT`). Laying a cover out, fixing an overlap and the review's touch are three placements
+  - a **cover item goes back to a spot** (cell and width, or an unlocked spot within 2% each way) it already had
+    this run, or is placed more than four times (`RUN_COVER_MOVE_LIMIT`). Laying a cover out, fixing an overlap and the review's touch are three placements
     of one item, which the block rule stopped; a flip-flop between two corners or two widths is what it was for. A
     placement that only changes text size or order isn't a move;
   - **trimming stalls** (#355): in a streak of `set_text` calls on one page that still overflows after each, the
@@ -612,7 +616,7 @@ client-safe.
 `AI_MODEL` is picked by a fixture, not by price. **No model or provider change reaches the members' site without a fresh
 run** on the new pairing, and the run's table goes in the PR that changes it.
 
-- **The fixture** is `scripts/fixtures/assistant/`: 14 cases on the seed issues (fictional demo content), each with a
+- **The fixture** is `scripts/fixtures/assistant/`: 15 cases on the seed issues (fictional demo content), each with a
   stated `expectation`, the checks that say it was done (`expect.done`: a list made, a photo placed with its caption,
   pages added under main headings…), what must not happen (overflow, changed wording, forbidden tools, edits on a
   question) and a call budget. Photos are generated art; real ones are passed at run time with `--photos <dir>` and never
@@ -646,7 +650,7 @@ run** on the new pairing, and the run's table goes in the PR that changes it.
   is refused. The runs are **not** written to `ai_usage`, so fixture spend never shows on `/admin/ai` or counts against
   the month; the estimate and the results are the record.
 - **Free on `fake`.** A case may carry a `fake` script — the calls a good run makes, with block ids written `@p3.text2`
-  (page 3's second text block) — which the fake provider plays. So `--provider fake` runs every case end to end for $0:
+  (page 3's second text block) or `@p1.story1` (a cover's first Story) — which the fake provider plays. So `--provider fake` runs every case end to end for $0:
   scripted cases pass, the rest fail with the reason, which tests the harness, the executor and both of the scorer's
   paths.
 - **Scores**, per case and over the repeats: pass, calls against the case's budget, schema-valid calls, wording

@@ -26,6 +26,8 @@ import {
   moveElement,
 } from "./cover-map";
 import type { EditMeasurer } from "./page-report";
+import type { FreeBox } from "@/lib/cover-free";
+import { lockBox, placeChange, placedWords, spotOf } from "./cover-place";
 
 // The assistant's cover edits (#313), lifted from the spike's cover-tools.ts:
 // a background, a masthead, stories linked to real headings, issue details and
@@ -372,9 +374,6 @@ function compose(
   }
 }
 
-/** Where an item sits, as the breaker compares placements. */
-const spotOf = (p: Pick<CoverPlacement, "row" | "column" | "width">) =>
-  `${p.row} ${p.column} ${p.width}`;
 const current = (item: Item, page: Page) =>
   item.kind === "element" ? item.el.placement : placementOf(item.block, page);
 
@@ -382,6 +381,7 @@ function itemEdit(
   pages: Page[],
   name: AiCoverToolName,
   input: unknown,
+  box?: FreeBox,
 ): {
   pageIdx: number;
   page: Page;
@@ -412,18 +412,12 @@ function itemEdit(
     };
   if (name === "place_cover_item") {
     const a = schemas.place_cover_item.parse(input);
+    const next = placeChange(a, current(item, page), box);
     return {
       pageIdx,
-      page: withPlacement(page, item, (p) => ({
-        ...p,
-        column: a.column,
-        row: a.row,
-        width: a.width,
-        align: a.align,
-        ...compact({ textSize: a.textSize, order: a.order }),
-      })),
-      text: `Placed it ${a.row} ${a.column}, ${a.width}, aligned ${a.align}.`,
-      spot: { id: a.id, from: spotOf(current(item, page)), to: spotOf(a) },
+      page: withPlacement(page, item, () => next),
+      text: `Placed it ${placedWords(next)}.`,
+      spot: { id: a.id, from: spotOf(current(item, page)), to: spotOf(next) },
     };
   }
   const a = schemas.style_cover_item.parse(input);
@@ -469,7 +463,7 @@ export async function applyCoverTool(
     spot?: EditResult["spot"];
     added?: string;
   } = ITEM_TOOLS.has(name)
-    ? itemEdit(ctx.pages, name, input)
+    ? itemEdit(ctx.pages, name, input, await lockBox(ctx, name, input))
     : (() => {
         const pageIdx = targetCover(ctx);
         return { pageIdx, ...compose(ctx, name, input, ctx.pages[pageIdx]!) };

@@ -27,6 +27,7 @@ import {
 } from "../src/features/editor/assistant/vision";
 import type { AssistantIssue } from "../src/features/editor/assistant/issue-context";
 import { coverChecks } from "./fixtures/assistant/cover-checks.mts";
+import { coverFreeChecks } from "./fixtures/assistant/cover-free-checks.mts";
 import { defaultSizeChecks } from "./fixtures/assistant/default-size-checks.mts";
 import { describeReport } from "../src/features/editor/assistant/page-report";
 
@@ -479,6 +480,7 @@ heading("vision: views within the run's six and the conversation's room");
 await defaultSizeChecks();
 
 await coverChecks();
+await coverFreeChecks();
 
 ok(
   h.measured > 0 && collectImageIds(issues[0]!.content).length > 0,

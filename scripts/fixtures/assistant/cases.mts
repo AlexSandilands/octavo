@@ -97,7 +97,8 @@ export const caseSchema = z.object({
   paste: z.string().optional(),
   /** The calls a good run makes, played by the fake provider so a free run
    *  exercises the executor and the scorer's pass path. A block id may be
-   *  written "@p3.text2": page 3's second text block in the starting issue. */
+   *  written "@p3.text2": page 3's second text block in the starting issue
+   *  (or "@p1.story1", a cover's first Story). */
   fake: z
     .array(
       z.object({
@@ -303,7 +304,7 @@ function build(
 export const authorText = (c: Case) =>
   c.paste ? `${c.instruction}\n\n${c.paste}` : c.instruction;
 
-const BLOCK_REF = /^@p(\d+)\.(heading|text|image)(\d+)$/;
+const BLOCK_REF = /^@p(\d+)\.(heading|text|image|story|details|logo)(\d+)$/;
 
 /** The case's fake script with its "@pN.kindM" references made block ids. */
 export function fakeScript(c: Case, pages: Page[]): Case["fake"] {
@@ -315,9 +316,13 @@ export function fakeScript(c: Case, pages: Page[]): Case["fake"] {
       );
     const m = typeof v === "string" ? BLOCK_REF.exec(v) : null;
     if (!m) return v;
-    const block = pages[Number(m[1]) - 1]?.blocks.filter(
-      (b) => b.type === m[2],
-    )[Number(m[3]) - 1];
+    const page = pages[Number(m[1]) - 1];
+    // A cover element ("@p1.story2") or a block ("@p3.text2").
+    const pool: { id: string; type: string }[] = [
+      ...(page?.blocks ?? []),
+      ...(page?.coverElements ?? []),
+    ];
+    const block = pool.filter((b) => b.type === m[2])[Number(m[3]) - 1];
     if (!block) throw new Error(`${c.id}: no block ${v}`);
     return block.id;
   };
