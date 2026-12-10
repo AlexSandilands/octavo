@@ -7,7 +7,11 @@ import {
   DEFAULT_COVER_PLACEMENT,
   coverPlacementSchema,
 } from "../../../src/lib/cover-elements";
-import { lockPlacement, readingSpot } from "../../../src/lib/cover-free";
+import {
+  freeColumn,
+  lockPlacement,
+  readingSpot,
+} from "../../../src/lib/cover-free";
 import { aiToolSchemas } from "../../../src/lib/ai-tools";
 import {
   placeChange,
@@ -156,9 +160,34 @@ export async function coverFreeChecks() {
   heading("unlocked cover items: phone reading order");
   const spot = (o: object) => readingSpot({ ...DEFAULT_COVER_PLACEMENT, ...o });
   ok(
-    spot({ row: "top", column: "right" }).y === 0 &&
-      spot({ row: "center", column: "left" }).y >
-        spot({ free: { x: 90, y: 10 } }).y,
+    spot({ row: "center", column: "left" }).y >
+      spot({ free: { x: 90, y: 10 } }).y,
     "a free item high on the page reads before the centre row",
+  );
+  ok(
+    spot({ row: "center", column: "left" }).y >
+      spot({ free: { x: 0, y: 40 } }).y,
+    "a free item at 40% reads before a locked centre item",
+  );
+  ok(
+    [50, 65, 80].every(
+      (y) =>
+        spot({ free: { x: 0, y } }).y <
+        spot({ row: "bottom", column: "left" }).y,
+    ),
+    "stories unlocked down the lower half read before details locked at the foot",
+  );
+  ok(
+    freeColumn({
+      ...DEFAULT_COVER_PLACEMENT,
+      width: "narrow",
+      free: { x: 0, y: 30 },
+    }) === "left" &&
+      freeColumn({
+        ...DEFAULT_COVER_PLACEMENT,
+        width: "narrow",
+        free: { x: 69, y: 30 },
+      }) === "right",
+    "an unlocked item keeps to its side on the phone",
   );
 }

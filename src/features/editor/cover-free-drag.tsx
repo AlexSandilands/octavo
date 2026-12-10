@@ -5,6 +5,7 @@
 import {
   useRef,
   useState,
+  type DragEvent,
   type KeyboardEvent,
   type PointerEvent,
   type ReactNode,
@@ -80,6 +81,23 @@ type Drag = {
   at: CoverFree;
 };
 
+const CONTROLS =
+  "button, input, textarea, select, [contenteditable='true'], [data-block-bar]";
+
+/** After Lock/Unlock the item moves between the grid's stacks and remounts:
+ *  hand focus to its handle, so the arrow keys carry on from there. */
+export function focusHandleSoon(id: string) {
+  requestAnimationFrame(() =>
+    requestAnimationFrame(() =>
+      entryNode(id)
+        ?.querySelector<HTMLElement>(
+          `button[aria-label="${FREE_HANDLE}"], button[aria-label="Drag to reorder"]`,
+        )
+        ?.focus(),
+    ),
+  );
+}
+
 /** Screen px within which an edge snaps to a guide. */
 const SNAP_PX = 6;
 /** A press that moves less than this is a click, not a drag. */
@@ -118,6 +136,9 @@ export function useCoverFreeDrag(
 
   const onPointerDown = (e: PointerEvent<HTMLElement>) => {
     if (!free || e.button !== 0) return;
+    // A photo's or logo's face drags it; the controls inside it still click.
+    const control = (e.target as Element).closest(CONTROLS);
+    if (control && control !== e.currentTarget) return;
     const node = entryNode(id);
     const grid = node?.closest<HTMLElement>(".cover-grid");
     if (!node || !grid) return;
@@ -224,6 +245,8 @@ export function useCoverFreeDrag(
         onPointerMove,
         onPointerUp: (e: PointerEvent<HTMLElement>) => end(e, true),
         onPointerCancel: (e: PointerEvent<HTMLElement>) => end(e, false),
+        // The browser's own image drag would cancel the pointer mid-move.
+        onDragStart: (e: DragEvent<HTMLElement>) => e.preventDefault(),
       }
     : {};
   const handlers = free ? { ...pointer, onKeyDown } : {};

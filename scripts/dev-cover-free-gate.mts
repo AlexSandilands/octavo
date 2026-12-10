@@ -95,7 +95,29 @@ const near = (a: number, b: number, tol: number, what: string) =>
 
 await withCoverFixture(base, async (f) => {
   const { page, sql, id, number, stored, waitSaved, errors } = f;
-  await sql`update issues set content=${sql.json(content)} where id=${id}`;
+  // A narrow photo too, locked bottom right: its face drags once unlocked.
+  const [photo] = await sql<
+    { id: string }[]
+  >`select id from images where key like 'seed/%' order by key limit 1`;
+  assert(photo, "local seed image required");
+  const withPhoto = structuredClone(content);
+  withPhoto.pages[0]!.blocks.push({
+    id: "pic",
+    type: "image",
+    imageId: photo.id,
+    align: "full",
+    width: 33,
+    caption: "",
+    alt: "A photo",
+    coverPlacement: at({
+      row: "bottom",
+      column: "right",
+      align: "right",
+      width: "narrow",
+      order: 4,
+    }),
+  });
+  await sql`update issues set content=${sql.json(withPhoto)} where id=${id}`;
   await page.goto(f.edit);
   const canvas = page.locator("[data-page-frame]").first();
   await canvas.locator(".cover-grid").waitFor();
@@ -292,6 +314,50 @@ await withCoverFixture(base, async (f) => {
       c.pages[0]!.coverElements![0]!.placement.free?.y === 40 &&
       c.pages[0]!.coverElements![0]!.placement.free?.x === 0,
   );
+  // An unlocked photo drags by its face, and its own side tools still click;
+  // each Lock/Unlock hands focus to the item's handle.
+  const pic = canvas.locator('[data-block-id="pic"]');
+  const picAt = (c: IssueContent) => {
+    const b = c.pages[0]!.blocks.find((x) => x.id === "pic");
+    return b?.type === "image" ? b.coverPlacement : undefined;
+  };
+  const focused = (label: string) =>
+    page.waitForFunction(
+      (l) => document.activeElement?.getAttribute("aria-label") === l,
+      label,
+    );
+  await pic.click();
+  await pic
+    .getByRole("button", { name: "Unlock to move freely", exact: true })
+    .click();
+  await waitSaved((c) => Boolean(picAt(c)?.free));
+  await focused("Move (drag, or use the arrow keys)");
+  const p0 = picAt(await stored())!.free!;
+  const pb = await pic.boundingBox();
+  assert(pb);
+  await page.keyboard.down("Alt");
+  await page.mouse.move(pb.x + pb.width / 2, pb.y + pb.height / 2);
+  await page.mouse.down();
+  await page.mouse.move(
+    pb.x + pb.width / 2 - grid.width * 0.1,
+    pb.y + pb.height / 2 - grid.height * 0.1,
+    { steps: 10 },
+  );
+  await page.mouse.up();
+  await page.keyboard.up("Alt");
+  await waitSaved((c) => Math.abs(picAt(c)!.free!.y - (p0.y - 10)) < 0.6);
+  await pic.getByRole("button", { name: "Bring forward", exact: true }).click();
+  await waitSaved((c) => picAt(c)?.layer === 1);
+  await pic
+    .getByRole("button", { name: "Lock to the grid", exact: true })
+    .click();
+  await waitSaved((c) => !picAt(c)?.free);
+  await focused("Drag to reorder");
+  assert.deepEqual(
+    [picAt(await stored())!.row, picAt(await stored())!.column],
+    ["bottom", "right"],
+  );
+
   // A cover heading (a block, not an element) unlocks, nudges and locks too.
   const masthead = canvas.locator('[data-block-id="masthead"]');
   const mastAt = (c: IssueContent) => {
@@ -370,10 +436,10 @@ await withCoverFixture(base, async (f) => {
   const order = await phone
     .locator("[data-cover-entry]")
     .evaluateAll((els) => els.map((e) => e.getAttribute("data-cover-entry")));
-  assert.deepEqual(order, ["masthead", "one", "two", "three"]);
+  assert.deepEqual(order, ["masthead", "one", "two", "three", "pic"]);
   assert.equal(await phone.locator('[data-free="true"]').count(), 0);
   await shot("free-phone-reader");
   console.log(
-    "PASS: unlock in place, Alt drag, undo/redo, snap guide, arrow nudges, Across/Down spacing, margin warning, lock to nearest cell; desktop, print and thumbnail agree; phone reads y then x",
+    "PASS: unlock in place, Alt drag, undo/redo, snap guide, arrow nudges, Across/Down spacing, margin warning, lock to nearest cell, an unlocked photo's face drag and side tools, focus after Lock/Unlock; desktop, print and thumbnail agree; phone reads y then x",
   );
 });

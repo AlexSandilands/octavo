@@ -26,6 +26,7 @@ import { RichTextEditor } from "./rich-text-editor";
 import { AskControl } from "./assistant/ask-box";
 import {
   FREE_HANDLE,
+  focusHandleSoon,
   lockAtRest,
   unlockAtRest,
   useCoverFreeDrag,
@@ -245,12 +246,14 @@ export function EditorBlock({
           onLock={
             bleed
               ? undefined
-              : () =>
+              : () => {
                   onChange({
                     coverPlacement: free
                       ? lockAtRest(block.id, placement)
                       : unlockAtRest(block.id, placement),
-                  })
+                  });
+                  focusHandleSoon(block.id);
+                }
           }
           onMove={onMove}
           onLayer={

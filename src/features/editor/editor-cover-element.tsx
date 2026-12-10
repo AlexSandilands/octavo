@@ -17,6 +17,7 @@ import { CoverTextToolbar } from "./cover-text-toolbar";
 import { CoverAskBar } from "./cover-ask-bar";
 import {
   FREE_HANDLE,
+  focusHandleSoon,
   lockAtRest,
   unlockAtRest,
   useCoverFreeDrag,
@@ -142,13 +143,14 @@ export function EditorCoverElement({
       <CoverItemTools
         selected={selected}
         free={free}
-        onLock={() =>
+        onLock={() => {
           place(
             free
               ? lockAtRest(element.id, element.placement)
               : unlockAtRest(element.id, element.placement),
-          )
-        }
+          );
+          focusHandleSoon(element.id);
+        }}
         onMove={onMove}
         onLayer={(dir) =>
           onUpdate({

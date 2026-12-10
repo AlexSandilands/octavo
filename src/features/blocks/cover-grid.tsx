@@ -1,7 +1,7 @@
 import { appearanceVars, type CoverAppearance } from "@/lib/cover-appearance";
 import type { CSSProperties, ReactNode } from "react";
 import { coverTextScale, type CoverPlacement } from "@/lib/cover-elements";
-import { readingSpot } from "@/lib/cover-free";
+import { freeColumn, readingSpot } from "@/lib/cover-free";
 import { PAGE_H, PAGE_PAD } from "./page-frame";
 
 export type CoverEntry = {
@@ -59,7 +59,7 @@ export function CoverGrid({
           }
           className="cover-placement-group"
           data-row={group.free ? undefined : group.row}
-          data-column={group.free ? undefined : group.column}
+          data-column={group.column}
         >
           {group.entries.map((entry) => (
             <Entry key={entry.id} entry={entry} mobile={mobile} />
@@ -95,7 +95,8 @@ function readingGroups(entries: CoverEntry[]): Group[] {
     else
       groups.push({
         row,
-        column,
+        // An unlocked logo keeps to its side of the phone's one column.
+        column: freeColumn(entry.placement),
         free: free ? true : undefined,
         entries: [entry],
       });

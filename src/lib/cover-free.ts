@@ -99,15 +99,22 @@ export function lockInto(
 }
 
 /** Phone reading order: top to bottom, then left to right. A locked item reads
- *  from its cell's top-left corner, so an all-grid cover keeps today's order. */
+ *  from where its cell anchors it (a bottom-row item sits flush to the foot),
+ *  so an all-grid cover keeps today's order. */
 export function readingSpot(p: CoverPlacement): { x: number; y: number } {
   return (
     p.free ?? {
-      x: (COLUMNS.indexOf(p.column) * 100) / 3,
-      y: (ROWS.indexOf(p.row) * 100) / 3,
+      x: COLUMNS.indexOf(p.column) * 50,
+      y: ROWS.indexOf(p.row) * 50,
     }
   );
 }
+
+/** The side an unlocked item leans to, for the phone's one column. */
+export const freeColumn = (p: CoverPlacement): CoverPlacement["column"] =>
+  p.free
+    ? nearestCell({ ...p.free, w: WIDTH_SHARE[p.width] * 100, h: 0 }, p).column
+    : p.column;
 
 /** "unlocked at 12% across, 60% down", as the assistant reads it. */
 export const freeWords = (free: CoverFree) =>
