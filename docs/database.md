@@ -146,6 +146,13 @@ Story on seed issues 2, 4 and 6 and Aperture’s Details use it; their "Also ins
 panels. `scripts/check-cover-panel-shape.mts [base-url]` checks it in memory and, with a local
 server, measures each band against its words across the editor, history, readers and print.
 
+**Story markers (#322, no version bump).** A Story may carry `bullet` (a `ListBullet` from
+`src/lib/bullets.ts`: a preset, or `{ kind: "image", imageId, scale }`, the Story's own copy of a
+bullet-library picture) and `bulletSize` (`s` | `l`; absent is medium). Absent `bullet` means no
+marker, so the disc is stored explicitly. The picture is an image site (`storyBullet` in
+`src/lib/image-sites.ts`): the reference scan keeps it, issue transfer carries it, and one that
+can't be resolved reads as the disc.
+
 **Content v9 — cover typography.** Optional Story `headlineFont` and `headlineWeight`
 set headline defaults. Inline `coverPaint` gains validated `fontFamily` and
 `fontWeight` attributes. The three font ids are `newsreader`, `hanken-grotesk` and

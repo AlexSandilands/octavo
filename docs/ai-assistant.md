@@ -210,6 +210,10 @@ Claude Haiku 4.5 and Sonnet 5, about $3.60), which epic #306's children replaced
     `style_cover_page` (text colour, panel and panel shape, shadow and its colour, the frame, the automatic
     magazine-name line). **No font or weight arguments:** fonts stay with the cover inspector until a fixture run
     shows the model using them well.
+  - **Story markers (#322).** `add_story` and `style_cover_item` take `marker` (`none`, a preset shape's name, or a
+    bullet-library picture's name, which the cover section lists) and `markerSize` (`s`/`m`/`l`); only a story takes
+    one, and the tool description tells the model to add one only when the author asks. The cover section reports a
+    story's marker (`assistant/cover-marker.ts`).
   - **Which cover.** The compose tools edit the cover open when the author asked, else the front cover (page 1), and
     that cover for the rest of the run, wherever the author turns; every result names it. The item tools find their id
     on any cover and refuse one on an inside page; the page tools keep refusing covers and point at the cover tools.

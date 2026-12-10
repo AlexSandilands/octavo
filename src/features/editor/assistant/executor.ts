@@ -1,4 +1,5 @@
 import type { BulletListAttrs } from "@/lib/bullets";
+import type { MarkerPicture } from "./cover-marker";
 import { ZodError } from "zod";
 import {
   CONTENT_VERSION,
@@ -195,6 +196,8 @@ export type CallContext = {
   defaultBullet?: BulletListAttrs;
   /** The logo library, for add_logo (#313). */
   logos: readonly { id: string; name: string; imageId: string }[];
+  /** The bullet library, for a cover story's marker (#322). */
+  bullets?: readonly MarkerPicture[];
   /** read_page, answered from the projection's own view of the issue. */
   read: (input: unknown) => PageRead;
   /** Which of the model's replies made this call: one reply's calls were all
@@ -235,7 +238,7 @@ export function createAssistantExecutor({
       return CHANGED_UNDER_RUN;
     }
     try {
-      const { photos, logos, defaultTextSize, defaultBullet } = call;
+      const { photos, logos, bullets, defaultTextSize, defaultBullet } = call;
       const result = isCoverTool(name)
         ? await applyCoverTool(
             {
@@ -243,6 +246,7 @@ export function createAssistantExecutor({
               curPage: before.curPage,
               photos,
               logos,
+              bullets,
               measure,
               pin: mine.cover,
             },

@@ -109,6 +109,11 @@ export function useAssistantSnapshot({
           name: l.name,
           imageId: l.imageId,
         })),
+        bullets: now.bullets.map(({ name, imageId, scale }) => ({
+          name,
+          imageId,
+          scale,
+        })),
         sponsorNames: now.sponsors.map((s) => s.name),
         defaultTextSize: now.defaultTextSize,
         defaultBullet: now.defaultBullet,

@@ -4,6 +4,7 @@ import { coverAppearanceSchema } from "./cover-appearance";
 import { coverRichFieldsSchema } from "./cover-rich-text";
 import type { Page } from "./blocks";
 import { createId } from "./id";
+import { bulletSizeSchema, listBulletSchema } from "./bullets";
 
 export const COVER_STYLES = [
   "light",
@@ -94,6 +95,9 @@ export const coverElementSchema = z
       headlineSize: z.enum(COVER_HEADLINE_SIZES).default("list"),
       headlineFont: coverFontSchema.optional(),
       headlineWeight: coverWeightSchema.optional(),
+      /** A marker beside every entry; absent prints none (a disc is stored). */
+      bullet: listBulletSchema.optional(),
+      bulletSize: bulletSizeSchema.optional(),
     }),
     z.object({
       ...base,
@@ -140,6 +144,9 @@ export function coverElementName(
 export function makeCoverStory(headingId?: string): CoverStory {
   return { id: createId(), headingId, title: "", description: "" };
 }
+export function makeCoverElement<T extends CoverElementType>(
+  type: T,
+): Extract<CoverElement, { type: T }>;
 export function makeCoverElement(type: CoverElementType): CoverElement {
   const logo = type === "logo";
   const placement: CoverPlacement = {

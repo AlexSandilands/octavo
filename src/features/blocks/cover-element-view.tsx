@@ -4,6 +4,7 @@ import { CoverLine, CoverRichText } from "./cover-rich-text";
 import type { CoverElement, CoverSource } from "@/lib/cover-elements";
 import { previewTitle } from "@/lib/cover-elements";
 import type { ImageMap } from "@/lib/images";
+import { fromMap, storyMarkerProps } from "@/lib/bullets";
 import { BlockImage } from "./block-view";
 
 /** The same editorial type and resolved content on the canvas, in print and on phones. */
@@ -75,14 +76,22 @@ export function CoverElementView({
   // Entries sit under the list heading when there is one, so they step down a level.
   const Headline = element.title ? H4 : H3;
   const headline = storyHeadlineFont(element);
+  const marker = element.bullet
+    ? storyMarkerProps(element.bullet, element.bulletSize, fromMap(images))
+    : undefined;
   const story = (item: (typeof entries)[number]) => {
     const title = previewTitle(item, sources);
     const source = sources.find((s) => s.id === item.headingId);
-    return (
+    const headed = Boolean(title || editing);
+    // The marker leads the first line of copy (cover-elements.css).
+    const lead = (first: boolean) =>
+      marker && first ? (renderText ? "editor" : "inline") : undefined;
+    const body = (
       <>
-        {(title || editing) && (
+        {headed && (
           <Headline
             data-cover-copy
+            data-marker-lead={lead(true)}
             className="cover-story-headline"
             data-cover-font={element.headlineFont ?? "newsreader"}
             style={coverFontStyle(headline.family, headline.weight)}
@@ -91,7 +100,11 @@ export function CoverElementView({
           </Headline>
         )}
         {item.description && (
-          <P data-cover-copy className="cover-story-description">
+          <P
+            data-cover-copy
+            data-marker-lead={lead(!headed)}
+            className="cover-story-description"
+          >
             {copy(
               `${item.id}:description`,
               item.description,
@@ -105,6 +118,17 @@ export function CoverElementView({
           </P>
         )}
       </>
+    );
+    if (!marker) return body;
+    return (
+      <div
+        className="cover-story-entry"
+        data-marker={marker["data-bullet"]}
+        data-first={headed ? "headline" : "description"}
+        style={marker.style}
+      >
+        {body}
+      </div>
     );
   };
   return (

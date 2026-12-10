@@ -123,7 +123,8 @@ const themeSchema = z
 // v25: colour and typeface on interior body text and headings (content v11).
 // v26: two-column text bands (content v12).
 // v27: custom list bullets — presets and library images (content v13).
-const RENDER_VERSION = 27;
+// v28: optional markers beside a cover Story's entries (#322).
+const RENDER_VERSION = 28;
 
 // Percent-encode for an RFC 8187 ext-value (the `filename*=UTF-8''…` form).
 // Only attr-char may appear bare there: ALPHA / DIGIT / "!" / "#" / "$" / "&" /
