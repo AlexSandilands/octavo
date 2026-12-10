@@ -258,10 +258,11 @@ await withCoverFixture(base, async (f) => {
     .getByRole("button", { name: /^Edit Story/ })
     .click();
   await panel.getByRole("spinbutton", { name: "Down" }).fill("99");
-  await panel
+  const warning = panel
     .getByText("runs past the page margin.", { exact: false })
-    .first()
-    .waitFor();
+    .first();
+  await warning.waitFor();
+  await warning.scrollIntoViewIfNeeded();
   await shot("free-margin-warning");
   await panel.getByRole("spinbutton", { name: "Down" }).fill("80");
   await waitSaved(
@@ -361,6 +362,7 @@ await withCoverFixture(base, async (f) => {
     .first();
   await thumb.waitFor();
   same(await boxes(thumb), "thumbnail");
+  await shot("free-thumbnail", thumb);
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto(`${base}/read/${number}`);
   const phone = page.locator("section.cover-composition").first();

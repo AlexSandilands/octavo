@@ -25,7 +25,11 @@ type Doc = {
     id: string;
     cover?: boolean;
     blocks: { id: string; type: string; title?: string; imageId?: string }[];
-    coverElements?: { id: string; type: string }[];
+    coverElements?: {
+      id: string;
+      type: string;
+      placement: { free?: { x: number; y: number } };
+    }[];
   }[];
 };
 const RUN = "[data-assistant-run]";
@@ -218,10 +222,26 @@ export async function checkCover(d: {
         toolName: "style_cover_item",
         input: { id: details!.id, shadow: "strong" },
       },
+      // Unlocked to a spot of its own (aboard #324), in the same run.
+      { toolName: "place_cover_item", input: { id: logo!.id, x: 70, y: 82 } },
     ]);
     ok(
       place.outputs.every((o) => !o.startsWith("Error")),
-      "two items placed and styled",
+      "two items placed and styled, the logo unlocked",
+    );
+    await until("autosave of the unlocked logo", async () => {
+      const free = (await saved()).pages[0]!.coverElements!.find(
+        (e) => e.id === logo!.id,
+      )?.placement.free;
+      return free?.x === 70 && free.y === 82;
+    });
+    ok(
+      (await tab
+        .locator(
+          `[data-cover-entry="${logo!.id}"][data-free="true"]:has([data-editor-block])`,
+        )
+        .count()) === 1,
+      "the canvas sets the unlocked logo at its spot",
     );
     const line = (await tab.textContent(RUN))?.trim();
     ok(

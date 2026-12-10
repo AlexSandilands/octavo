@@ -27,6 +27,21 @@ export function CoverItemTools({
   return (
     <>
       {handle}
+      {/* Under the drag handle: the move controls together, clear of the
+          format bar above a short item. */}
+      {selected && onLock && (
+        <div
+          className="chrome-unscaled absolute top-[calc(50%+18px)] -left-9 z-20"
+          style={{ transformOrigin: "top left" }}
+        >
+          <Control
+            icon={free ? "unlock" : "lock"}
+            label={free ? "Lock to the grid" : "Unlock to move freely"}
+            pressed={free}
+            onClick={onLock}
+          />
+        </div>
+      )}
       {selected && (
         <div
           className={`absolute z-20 ${bleed ? "right-2 bottom-2.5" : "top-1/2 -right-9 -translate-y-1/2"}`}
@@ -62,18 +77,6 @@ export function CoverItemTools({
                   icon="layerDown"
                   label="Send backward"
                   onClick={() => onLayer(-1)}
-                />
-              </>
-            )}
-            {/* Low in the column: the format bar over a short item hides its top. */}
-            {onLock && (
-              <>
-                <span className="h-1" />
-                <Control
-                  icon={free ? "unlock" : "lock"}
-                  label={free ? "Lock to the grid" : "Unlock to move freely"}
-                  pressed={free}
-                  onClick={onLock}
                 />
               </>
             )}
