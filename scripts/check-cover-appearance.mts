@@ -68,6 +68,22 @@ await withCoverFixture(
     assert(await toggle.isChecked());
     await page.getByRole("button", { name: "Redo", exact: true }).click();
     assert.equal(await decoration.count(), 0);
+    // The title's lines + diamond rule (#323): on by default, off saves and undoes.
+    const rule = panel.getByRole("checkbox", {
+      name: "Show rule under the title",
+    });
+    const ruleRow = canvas.locator("[data-cover-rule-row]");
+    assert(await rule.isChecked());
+    assert.equal(await ruleRow.count(), 1);
+    await rule.uncheck();
+    await waitSaved((c) => c.pages[0]!.coverOverlay?.titleRule === false);
+    assert.equal(await ruleRow.count(), 0);
+    await page.getByRole("button", { name: "Undo", exact: true }).click();
+    assert.equal(await ruleRow.count(), 1);
+    await page.getByRole("button", { name: "Redo", exact: true }).click();
+    assert.equal(await ruleRow.count(), 0);
+    await rule.check();
+    await waitSaved((c) => c.pages[0]!.coverOverlay?.titleRule === true);
     const font = async (selector: string) =>
       canvas
         .locator(selector)
@@ -174,6 +190,7 @@ await withCoverFixture(
       54.4,
     );
     assert.equal(await readerCover.locator("[data-page-masthead]").count(), 0);
+    assert.equal(await readerCover.locator("[data-cover-rule-row]").count(), 1);
     const token = createHash("sha256")
       .update(`${process.env.AUTH_SECRET}:pdf-print`)
       .digest("hex");
@@ -181,6 +198,7 @@ await withCoverFixture(
       for (const enabled of [false, true]) {
         const content = structuredClone(saved);
         content.pages[0]!.coverOverlay!.decoration = enabled;
+        content.pages[0]!.coverOverlay!.titleRule = enabled;
         await sql`update issues set content=${sql.json(content)} where id=${id}`;
         await page.goto(
           `${base}/read/${number}/print?token=${token}&theme=${theme}`,
@@ -199,6 +217,11 @@ await withCoverFixture(
         assert.equal(
           await frames.first().locator("[data-page-decoration]").count(),
           enabled ? 1 : 0,
+        );
+        assert.equal(
+          await frames.first().locator("[data-cover-rule-row]").count(),
+          enabled ? 1 : 0,
+          "the title rule follows the cover's switch",
         );
         assert.equal(
           await frames.nth(1).locator("[data-page-decoration]").count(),

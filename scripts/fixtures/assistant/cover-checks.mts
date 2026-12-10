@@ -175,7 +175,7 @@ export async function coverChecks() {
       },
     ],
     ["style_cover_item", { id: details.id, panel: true, background: "ink" }],
-    ["style_cover_page", { text: "paper", frame: false }],
+    ["style_cover_page", { text: "paper", frame: false, titleRule: false }],
   ] as const)
     ok(!(await x.run(tool, input)).text.startsWith("Error"), `${tool} applied`);
   const coverPage = x.pages[0]!;
@@ -196,7 +196,8 @@ export async function coverChecks() {
     placed.placement.row === "bottom" &&
       placed.placement.appearance?.text === "paper" &&
       coverPage.coverOverlay?.masthead === false &&
-      coverPage.coverOverlay.decoration === false,
+      coverPage.coverOverlay.decoration === false &&
+      coverPage.coverOverlay.titleRule === false,
     "placement, paint and the page's defaults landed",
   );
   const summary = x.executor.summary();
