@@ -116,6 +116,7 @@ export function useEditorPages(
       page.coverOverlay.position === coverOverlay.position &&
       page.coverOverlay.decoration === coverOverlay.decoration &&
       page.coverOverlay.masthead === coverOverlay.masthead &&
+      page.coverOverlay.titleRule === coverOverlay.titleRule &&
       JSON.stringify(page.coverOverlay.appearance) ===
         JSON.stringify(coverOverlay.appearance)
     )

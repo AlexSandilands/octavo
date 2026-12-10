@@ -22,6 +22,8 @@ export const coverOverlaySchema = z.object({
   position: z.enum(["top", "center", "bottom"]),
   decoration: z.boolean().optional(),
   masthead: z.boolean().optional(),
+  // The lines + diamond under a cover title; shown unless false (#323).
+  titleRule: z.boolean().optional(),
 });
 export type CoverOverlay = z.infer<typeof coverOverlaySchema>;
 export const DEFAULT_COVER_OVERLAY: CoverOverlay = {

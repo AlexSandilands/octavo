@@ -208,7 +208,7 @@ Claude Haiku 4.5 and Sonnet 5, about $3.60), which epic #306's children replaced
     title), `add_details`, `add_logo` (by its library name), `remove_cover_item`.
   - **Place and style:** `place_cover_item` (the 3×3 grid, width, align, text size, order) and `style_cover_item` /
     `style_cover_page` (text colour, panel and panel shape, shadow and its colour, the frame, the automatic
-    magazine-name line). **No font or weight arguments:** fonts stay with the cover inspector until a fixture run
+    magazine-name line, the rule under the masthead title). **No font or weight arguments:** fonts stay with the cover inspector until a fixture run
     shows the model using them well.
   - **Story markers (#322).** `add_story` and `style_cover_item` take `marker` (`none`, a preset shape's name, or a
     bullet-library picture's name, which the cover section lists) and `markerSize` (`s`/`m`/`l`); only a story takes

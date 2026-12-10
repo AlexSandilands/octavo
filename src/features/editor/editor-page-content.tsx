@@ -117,6 +117,7 @@ export function EditorPageContent({
             block={b}
             theme={theme}
             cover={page.cover}
+            coverTitleRule={page.coverOverlay?.titleRule !== false}
             inColumn={Boolean(column)}
             selected={b.id === sel}
             hinted={hint.includes(b.id)}

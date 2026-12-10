@@ -320,6 +320,7 @@ function compose(
             ...(a.autoMasthead !== undefined
               ? { masthead: a.autoMasthead }
               : {}),
+            ...(a.titleRule !== undefined ? { titleRule: a.titleRule } : {}),
           },
         },
         text: "Set the cover's defaults.",

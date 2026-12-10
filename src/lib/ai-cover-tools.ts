@@ -176,6 +176,10 @@ export const aiCoverToolSchemas = {
         .boolean()
         .describe("The automatic small magazine-name line.")
         .optional(),
+      titleRule: z
+        .boolean()
+        .describe("The lines and diamond under the masthead title.")
+        .optional(),
     })
     .strict(),
 } as const;
@@ -201,7 +205,7 @@ export const aiCoverToolDescriptions: Record<AiCoverToolName, string> = {
   style_cover_item:
     "Style a cover item: its text colour, a panel behind it (panelShape block = a box, text = hugging each line) and the panel's colour, and a text shadow and its colour; on a story, the marker beside each line (none to remove it).",
   style_cover_page:
-    "Cover-wide defaults: the text colour and shadow every item inherits, the theme's decorative frame, and the automatic small magazine-name line.",
+    "Cover-wide defaults: the text colour and shadow every item inherits, the theme's decorative frame, the automatic small magazine-name line, and the rule (lines and diamond) under the masthead title.",
 };
 
 /** The cover tools that take an item id; the rest act on the cover itself. */
