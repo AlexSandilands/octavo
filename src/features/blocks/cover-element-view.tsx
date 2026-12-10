@@ -83,7 +83,9 @@ export function CoverElementView({
     const title = previewTitle(item, sources);
     const source = sources.find((s) => s.id === item.headingId);
     const headed = Boolean(title || editing);
-    // The marker leads the first line of copy (cover-elements.css).
+    // The marker leads the first line of copy (cover-elements.css): the
+    // headline, or the description when there is no headline to read.
+    const byHeadline = Boolean(title || !item.description);
     const lead = (first: boolean) =>
       marker && first ? (renderText ? "editor" : "inline") : undefined;
     const body = (
@@ -91,7 +93,7 @@ export function CoverElementView({
         {headed && (
           <Headline
             data-cover-copy
-            data-marker-lead={lead(true)}
+            data-marker-lead={lead(byHeadline)}
             className="cover-story-headline"
             data-cover-font={element.headlineFont ?? "newsreader"}
             style={coverFontStyle(headline.family, headline.weight)}
@@ -102,7 +104,7 @@ export function CoverElementView({
         {item.description && (
           <P
             data-cover-copy
-            data-marker-lead={lead(!headed)}
+            data-marker-lead={lead(!byHeadline)}
             className="cover-story-description"
           >
             {copy(
@@ -124,7 +126,7 @@ export function CoverElementView({
       <div
         className="cover-story-entry"
         data-marker={marker["data-bullet"]}
-        data-first={headed ? "headline" : "description"}
+        data-first={byHeadline ? "headline" : "description"}
         style={marker.style}
       >
         {body}
