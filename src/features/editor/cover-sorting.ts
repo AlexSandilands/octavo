@@ -19,11 +19,15 @@ export function coverSortingStrategy(
     const { activeIndex, overIndex, index, rects } = args;
     if (activeIndex < 0 || overIndex < 0 || activeIndex === overIndex)
       return null;
+    // Unlocked items sit at their own spot, outside every stack.
+    if (placements[index]?.free || placements[activeIndex]?.free) return null;
     const source = anchor(activeIndex),
       target = anchor(overIndex),
       group = anchor(index);
     if (group !== source && group !== target) return null;
-    const indices = items.map((_, i) => i).filter((i) => anchor(i) === group);
+    const indices = items
+      .map((_, i) => i)
+      .filter((i) => anchor(i) === group && !placements[i]?.free);
     if (
       source === target &&
       indices.every((i) => placements[i]?.offset === placements[index]?.offset)
@@ -60,7 +64,11 @@ export function coverSortingStrategy(
       items.map((_, i) => i),
       activeIndex,
       overIndex,
-    ).filter((i) => (i === activeIndex ? target : anchor(i)) === group);
+    ).filter(
+      (i) =>
+        !placements[i]?.free &&
+        (i === activeIndex ? target : anchor(i)) === group,
+    );
     if (next.some((i) => !rects[i])) return null;
     const height =
       next.reduce((sum, i) => sum + rects[i]!.height, 0) +

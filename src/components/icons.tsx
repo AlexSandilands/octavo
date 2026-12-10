@@ -108,6 +108,19 @@ const ICONS: Record<string, ReactNode> = {
       <path d="M9 15v3.5a1.5 1.5 0 001.5 1.5h8a1.5 1.5 0 001.5-1.5v-8A1.5 1.5 0 0018.5 9H15" />
     </>
   ),
+  // A cover item fixed to the grid, and one set free of it (aboard #324).
+  lock: (
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 018 0v3" />
+    </>
+  ),
+  unlock: (
+    <>
+      <rect x="5" y="11" width="14" height="9" rx="2" />
+      <path d="M8 11V8a4 4 0 017.5-1.9" />
+    </>
+  ),
   grip: (
     <>
       <circle cx="9" cy="6" r="1.1" fill="currentColor" stroke="none" />

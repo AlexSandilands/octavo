@@ -66,6 +66,7 @@ export function CoverImagePlacement({
             onChange={(v) => onChange({ width: Number(v) })}
           />
           <CoverPlacementControls
+            itemId={block.id}
             variant="image"
             value={placementOf(block, page)}
             onChange={(coverPlacement) => onChange({ coverPlacement })}

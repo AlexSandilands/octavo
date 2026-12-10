@@ -231,9 +231,11 @@ export function useEditorPages(
       const active = coverItems(page).find((i) => i.id === id);
       if (!active) return;
       const anchor = placementOf(active, page);
+      // An unlocked item sits at its own spot: there's no stack to move in.
+      if (anchor.free) return;
       const items = coverItems(page).filter((i) => {
           const p = placementOf(i, page);
-          return p.row === anchor.row && p.column === anchor.column;
+          return !p.free && p.row === anchor.row && p.column === anchor.column;
         }),
         index = items.findIndex((i) => i.id === id);
       const target = items[index + dir];

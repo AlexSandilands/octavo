@@ -94,8 +94,19 @@ Block = Heading | Text | Image | Montage | Video | Sponsor  // discriminated uni
 ```
 
 `version` marks which shape of the content model a document holds, so block-shape changes can
-migrate old rows deliberately. **Current version: 13.** Every string field is length-capped and the
+migrate old rows deliberately. **Current version: 14.** Every string field is length-capped and the
 page/block arrays bounded in the zod schemas, so a bad save can't persist an unbounded document.
+
+**Content v14 — unlocked cover items.** A cover placement gains optional `free: { x, y }`
+(`src/lib/cover-elements.ts`, helpers in `src/lib/cover-free.ts`): the item's top-left corner as a
+percentage of the cover grid (the page inside its 40px margins), each `-10`…`100` so an item can
+reach a little into the margin. An unlocked item is set absolutely at that spot over the grid and
+leaves its anchor's stack; its `row`/`column` stay as the cell it last sat in, `offset` is ignored,
+and `width`, `align`, `layer` and the rest apply as before. Locking drops `free` and snaps the item
+into the cell nearest its centre. The phone reader orders every item top to bottom, then left to
+right (a locked item reading from its cell's top-left corner), so a cover with nothing unlocked
+reads exactly as before. Additive: absent everywhere earlier, and absent is the grid. Seed: the
+Regatta cover's burgee is unlocked.
 
 **Content v13 — list bullets.** A `bulletList` node gains optional `attrs: { bullet?, size? }`
 (`src/lib/bullets.ts`). `bullet` is a preset — `{ kind: "preset", preset }`, one of disc, circle,

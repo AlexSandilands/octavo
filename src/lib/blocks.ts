@@ -275,7 +275,9 @@ export const pageSchema = z.object({
 // band. Additive: absent everywhere before, and absent reads as today's layout.
 // v13 (aboard #4): a bullet list's optional `attrs` — a preset or library-image
 // bullet and a size (bullets.ts). Additive: absent reads as the disc.
-export const CONTENT_VERSION = 13;
+// v14 (aboard #324): a cover placement's optional `free` — an unlocked item's
+// top-left corner as % of the cover grid. Additive: absent reads as the grid.
+export const CONTENT_VERSION = 14;
 
 export const issueContentSchema = z.object({
   version: z.number().int().min(1).default(CONTENT_VERSION),

@@ -24,6 +24,12 @@ import { EditorBlockBar } from "./editor-block-bar";
 import type { MoveToPage } from "./move-to-page-menu";
 import { RichTextEditor } from "./rich-text-editor";
 import { AskControl } from "./assistant/ask-box";
+import {
+  FREE_HANDLE,
+  lockAtRest,
+  unlockAtRest,
+  useCoverFreeDrag,
+} from "./cover-free-drag";
 
 // The Ask box's example, one a block of this kind could take.
 const ASK_EXAMPLES: Record<Block["type"], string> = {
@@ -107,6 +113,17 @@ export function EditorBlock({
   /** The assistant's Ask (#311): absent while it's off, on drafts' covers and published issues. */
   onAsk?: (text: string) => Promise<SendResult>;
 }) {
+  // Headings, text and photos on a cover are cover items: side tools and, for
+  // the two with words, the floating format bar.
+  const coverItem = cover && ["heading", "text", "image"].includes(block.type);
+  const placement =
+    ("coverPlacement" in block && block.coverPlacement) ||
+    DEFAULT_COVER_PLACEMENT;
+  // Unlocked (v14): dragged and nudged to its own spot, out of the sortable.
+  const free = Boolean(coverItem && placement.free);
+  const freeDrag = useCoverFreeDrag(block.id, placement, (coverPlacement) =>
+    onChange({ coverPlacement }),
+  );
   const {
     attributes,
     listeners,
@@ -118,11 +135,8 @@ export function EditorBlock({
   } = useCoverSortable(
     block.id,
     Boolean(cover),
-    Boolean(cover && isFillPage(block)),
+    Boolean(cover && (isFillPage(block) || free)),
   );
-  // Headings, text and photos on a cover are cover items: side tools and, for
-  // the two with words, the floating format bar.
-  const coverItem = cover && ["heading", "text", "image"].includes(block.type);
 
   // A floated (inline left/right) picture is an earlier sibling than the text
   // that wraps it, so the text block's box paints on top and swallows clicks on
@@ -186,6 +200,8 @@ export function EditorBlock({
         transform: cover ? undefined : coverDragTransform(transform),
         transition: cover ? undefined : transition,
       }}
+      // A photo has no words to click into: its whole face drags it once unlocked.
+      {...(free && block.type === "image" ? freeDrag.pointer : {})}
       onClick={(e) => {
         // Keep the click from reaching the canvas, which deselects.
         e.stopPropagation();
@@ -196,7 +212,7 @@ export function EditorBlock({
       // hover/selected states are pure CSS. The inner page-coloured ring is the
       // breathing room; the outer ring is the visible line.
       className={`group relative cursor-pointer rounded-sm transition-[box-shadow] ${
-        isDragging
+        isDragging || freeDrag.dragging
           ? "z-30 [box-shadow:0_0_0_2px_var(--color-accent),0_12px_28px_rgba(40,36,28,0.22)]"
           : hinted
             ? "[box-shadow:0_0_0_6px_var(--color-page),0_0_0_8px_var(--color-warn)]"
@@ -209,11 +225,10 @@ export function EditorBlock({
         <button
           type="button"
           ref={setActivatorNodeRef}
-          {...attributes}
-          {...listeners}
-          title="Drag to reorder"
-          aria-label="Drag to reorder"
-          className={`border-hair-warm absolute z-10 flex h-7 w-6 cursor-grab touch-none items-center justify-center rounded-[5px] border bg-white text-muted transition-opacity active:cursor-grabbing ${
+          {...(free ? freeDrag.handlers : { ...attributes, ...listeners })}
+          title={free ? FREE_HANDLE : "Drag to reorder"}
+          aria-label={free ? FREE_HANDLE : "Drag to reorder"}
+          className={`border-hair-warm absolute z-10 flex h-7 w-6 touch-none items-center justify-center rounded-[5px] border bg-white text-muted transition-opacity ${free ? "cursor-move" : "cursor-grab active:cursor-grabbing"} ${
             bleed ? "top-2.5 left-2" : "top-1/2 -left-9 -translate-y-1/2"
           } ${selected ? "opacity-100" : "opacity-0 group-hover:opacity-100"}`}
         >
@@ -221,22 +236,28 @@ export function EditorBlock({
         </button>
       )}
 
+      {freeDrag.overlay}
       {coverItem && (
         <CoverItemTools
           selected={selected}
           bleed={bleed}
+          free={free}
+          onLock={
+            bleed
+              ? undefined
+              : () =>
+                  onChange({
+                    coverPlacement: free
+                      ? lockAtRest(block.id, placement)
+                      : unlockAtRest(block.id, placement),
+                  })
+          }
           onMove={onMove}
           onLayer={
             bleed
               ? undefined
               : (dir) =>
-                  onChange({
-                    coverPlacement: nudgeLayer(
-                      ("coverPlacement" in block && block.coverPlacement) ||
-                        DEFAULT_COVER_PLACEMENT,
-                      dir,
-                    ),
-                  })
+                  onChange({ coverPlacement: nudgeLayer(placement, dir) })
           }
           onRemove={onRemove}
         />
