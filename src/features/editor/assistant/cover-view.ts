@@ -89,7 +89,7 @@ export function coverView(
     ),
     `Cover items: ${page.coverElements?.length ? "" : "none"}`,
     ...(page.coverElements ?? []).map((el) => element(el, ctx)),
-    `Cover defaults: automatic magazine-name line ${o?.masthead === false ? "off" : "on"}, frame ${o?.decoration === false || (o?.decoration === undefined && bg) ? "off" : "on"}${paint(o?.appearance)}`,
+    `Cover defaults: automatic magazine-name line ${o?.masthead === false ? "off" : "on"}, frame ${o?.decoration === false || (o?.decoration === undefined && bg) ? "off" : "on"}, rule under the masthead title ${o?.titleRule === false ? "off" : "on"}${paint(o?.appearance)}`,
   ];
   if (ctx.coverTools)
     lines.push(

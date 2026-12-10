@@ -32,6 +32,15 @@ export function CoverDecorationControls({
           Show magazine name and issue number
         </SelectCheckbox>
       )}
+      {page.blocks.some((b) => b.type === "heading") && (
+        <SelectCheckbox
+          label="Show rule under the title"
+          checked={value.titleRule ?? true}
+          onChange={(titleRule) => onChange({ ...value, titleRule })}
+        >
+          Show rule under the title
+        </SelectCheckbox>
+      )}
     </div>
   );
 }

@@ -105,6 +105,7 @@ export function BlockView({
   priority = false,
   interactive = false,
   anchors = true,
+  coverTitleRule = true,
 }: {
   block: Block;
   theme: LayoutTheme;
@@ -136,6 +137,8 @@ export function BlockView({
    * turns into the PDF's live link annotation.
    */
   anchors?: boolean;
+  /** A cover title's lines + diamond rule; the cover's `titleRule` (#323). */
+  coverTitleRule?: boolean;
 }) {
   // A text field: editable in place when `edit` is set, otherwise the raw
   // text. The caller supplies the patch shape, so writes stay typed per block.
@@ -194,25 +197,31 @@ export function BlockView({
           >
             {copy("title", block.title, "Cover title")}
           </CoverTitle>
-          <div
-            data-cover-rule-row
-            className="mt-7 flex items-center gap-3"
-            style={{
-              justifyContent:
-                block.coverPlacement?.align === "left"
-                  ? "flex-start"
-                  : block.coverPlacement?.align === "right"
-                    ? "flex-end"
-                    : "center",
-              // Only take effect when a fitted panel shrinks the row to its ornament.
-              marginLeft: block.coverPlacement?.align === "left" ? 0 : "auto",
-              marginRight: block.coverPlacement?.align === "right" ? 0 : "auto",
-            }}
-          >
-            <div data-cover-rule className="h-px w-16 bg-rule" />
-            <div data-cover-rule className="bg-accent h-1.5 w-1.5 rotate-45" />
-            <div data-cover-rule className="h-px w-16 bg-rule" />
-          </div>
+          {coverTitleRule && (
+            <div
+              data-cover-rule-row
+              className="mt-7 flex items-center gap-3"
+              style={{
+                justifyContent:
+                  block.coverPlacement?.align === "left"
+                    ? "flex-start"
+                    : block.coverPlacement?.align === "right"
+                      ? "flex-end"
+                      : "center",
+                // Only take effect when a fitted panel shrinks the row to its ornament.
+                marginLeft: block.coverPlacement?.align === "left" ? 0 : "auto",
+                marginRight:
+                  block.coverPlacement?.align === "right" ? 0 : "auto",
+              }}
+            >
+              <div data-cover-rule className="h-px w-16 bg-rule" />
+              <div
+                data-cover-rule
+                className="bg-accent h-1.5 w-1.5 rotate-45"
+              />
+              <div data-cover-rule className="h-px w-16 bg-rule" />
+            </div>
+          )}
         </div>
       );
     }
