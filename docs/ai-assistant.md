@@ -212,7 +212,7 @@ Claude Haiku 4.5 and Sonnet 5, about $3.60), which epic #306's children replaced
     `lock: true` puts it back on the grid, `lock` alone into the cell it would move least to reach, measured first;
     `assistant/cover-place.ts`) and `style_cover_item` /
     `style_cover_page` (text colour, panel and panel shape, shadow and its colour, the frame, the automatic
-    magazine-name line). **No font or weight arguments:** fonts stay with the cover inspector until a fixture run
+    magazine-name line, the rule under the masthead title). **No font or weight arguments:** fonts stay with the cover inspector until a fixture run
     shows the model using them well.
   - **Which cover.** The compose tools edit the cover open when the author asked, else the front cover (page 1), and
     that cover for the rest of the run, wherever the author turns; every result names it. The item tools find their id

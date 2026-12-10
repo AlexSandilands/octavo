@@ -151,7 +151,7 @@ undo/redo and persistence. `scripts/check-cover-drag-preview.mts <base-url>` ver
 displacement, cancellation, drop geometry and cross-anchor previews. Run these after changing cover
 elements or their asset paths.
 
-`scripts/check-cover-appearance.mts <base-url>` checks cover decoration defaults, toggle/history,
+`scripts/check-cover-appearance.mts <base-url>` checks cover decoration defaults, toggle/history (the title rule too, #323),
 independent text sizes, autosave, the floating inspector at three widths, desktop/phone readers,
 thumbnails and both PDF themes. It uses and removes its own scratch issue.
 

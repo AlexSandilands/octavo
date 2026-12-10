@@ -73,6 +73,7 @@ export function PageBlocks({
               interactive={interactive}
               anchors={anchors}
               priority={priority}
+              coverTitleRule={page.coverOverlay?.titleRule !== false}
             />
           </div>
         );

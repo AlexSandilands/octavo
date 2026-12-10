@@ -61,6 +61,7 @@ export function EditorBlock({
   block,
   theme,
   cover,
+  coverTitleRule = true,
   inColumn = false,
   selected,
   hinted = false,
@@ -85,6 +86,8 @@ export function EditorBlock({
   block: Block;
   theme: LayoutTheme;
   cover?: boolean;
+  /** The cover's title rule (#323); see BlockView. */
+  coverTitleRule?: boolean;
   /** The block sits in a two-column band's column (aboard #23). */
   inColumn?: boolean;
   selected: boolean;
@@ -342,6 +345,7 @@ export function EditorBlock({
           images={images}
           sponsors={sponsorMap}
           variant={cover ? "cover" : undefined}
+          coverTitleRule={coverTitleRule}
         />
       )}
 
