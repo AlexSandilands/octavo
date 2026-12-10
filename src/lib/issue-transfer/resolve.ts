@@ -206,6 +206,13 @@ export function resolveBundle(input: {
           else delete site.list.attrs;
           break;
         }
+        case "storyBullet": {
+          // As a list's: without its image the Story's marker is the disc.
+          const kept = remap(site.bullet.imageId);
+          if (kept !== undefined) site.bullet.imageId = kept;
+          else site.element.bullet = { kind: "preset", preset: "disc" };
+          break;
+        }
         case "slide": {
           const kept = remap(site.item.imageId);
           // `imageId` is required on a slide, so an unresolved one drops it.

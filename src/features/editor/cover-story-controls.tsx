@@ -12,17 +12,21 @@ import { CoverTextField } from "./cover-text-field";
 import { Segments } from "./cover-segments";
 import { CoverStoryFields } from "./cover-story-fields";
 import { SourcePicker } from "./cover-source-picker";
+import { CoverStoryMarker } from "./cover-story-marker";
+import type { ResolvedImage } from "@/lib/images";
 
 export function CoverStoryControls({
   element,
   sources,
   afterPage,
   onChange,
+  onRegisterImage,
 }: {
   element: Extract<CoverElement, { type: "story" }>;
   sources: CoverSource[];
   afterPage: number;
   onChange: (value: CoverElement) => void;
+  onRegisterImage: (id: string, image: ResolvedImage) => void;
 }) {
   const choices = sources.filter((s) => s.pageNo > afterPage);
   return (
@@ -61,6 +65,11 @@ export function CoverStoryControls({
           })
         }
         onWeight={(headlineWeight) => onChange({ ...element, headlineWeight })}
+      />
+      <CoverStoryMarker
+        element={element}
+        onChange={onChange}
+        onRegisterImage={onRegisterImage}
       />
       <SelectCheckbox
         label="Show page numbers"

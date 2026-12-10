@@ -35,12 +35,13 @@ const imageIds = [
   "img-logo",
   "img-bare",
   "img-bullet",
+  "img-marker",
 ];
 
 // Every image-bearing use the content model has, in one document: an image
 // block, a montage slide, a video poster, a cover logo that names a library
-// logo, a cover logo that carries only its own artwork, and (content v13) a
-// list's picture bullet.
+// logo, a cover logo that carries only its own artwork, (content v13) a
+// list's picture bullet and (#322) a cover Story's picture marker.
 function everyUse(): IssueContent {
   return {
     version: CONTENT_VERSION,
@@ -79,6 +80,23 @@ function everyUse(): IssueContent {
             imageId: "img-bare",
             alt: "",
             size: 100,
+          },
+          {
+            id: "el-story",
+            type: "story",
+            placement: {
+              column: "left",
+              row: "center",
+              width: "medium",
+              align: "left",
+              offset: 0,
+            },
+            title: "",
+            items: [{ id: "st-1", title: "Boules", description: "" }],
+            showPageNumbers: false,
+            headlineSize: "list",
+            bullet: { kind: "image", imageId: "img-marker", scale: 90 },
+            bulletSize: "l",
           },
         ],
         blocks: [
@@ -269,6 +287,23 @@ ok(
   ok(
     result.bundle.cleared.some((c) => c.kind === "image"),
     "and the lost picture is reported as a cleared image",
+  );
+}
+
+{
+  // A Story's picture marker the bundle doesn't supply reads as the disc.
+  const manifest = manifestFor(source);
+  manifest.images = manifest.images.filter((i) => i.id !== "img-marker");
+  const { result } = resolve(source, EMPTY, manifest);
+  if (!result.ok) throw new Error("resolution refused");
+  const story = result.bundle.issues[0]!.content.pages[0]!.coverElements!.find(
+    (e) => e.id === "el-story",
+  );
+  ok(
+    story?.type === "story" &&
+      JSON.stringify(story.bullet) === '{"kind":"preset","preset":"disc"}' &&
+      story.bulletSize === "l",
+    "an unbundled Story marker drops to the disc and keeps its size",
   );
 }
 

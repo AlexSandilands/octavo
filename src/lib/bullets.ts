@@ -92,15 +92,20 @@ export function presetUrl(preset: BulletPreset): string {
 // --- Validation ---------------------------------------------------------------
 
 const ID = z.string().min(1).max(64);
-const presetSchema = z.object({
+export const bulletPresetSchema = z.object({
   kind: z.literal("preset"),
   preset: z.enum(BULLET_PRESETS),
 });
-const imageSchema = z.object({
+export const bulletImageSchema = z.object({
   kind: z.literal("image"),
   imageId: ID,
   scale: z.number().int().min(BULLET_SCALE_MIN).max(BULLET_SCALE_MAX),
 });
+export const listBulletSchema = z.discriminatedUnion("kind", [
+  bulletPresetSchema,
+  bulletImageSchema,
+]);
+export const bulletSizeSchema = z.enum(BULLET_SIZES);
 
 // Lenient by design, like cleanPaint: a bad value drops to the default rather
 // than failing the save. The default — a disc at medium — is stored as nothing,
@@ -109,9 +114,9 @@ export function cleanBulletAttrs(raw: unknown): BulletListAttrs | undefined {
   if (!raw || typeof raw !== "object") return undefined;
   const { bullet, size } = raw as { bullet?: unknown; size?: unknown };
   const out: BulletListAttrs = {};
-  const preset = presetSchema.safeParse(bullet);
+  const preset = bulletPresetSchema.safeParse(bullet);
   if (preset.success && preset.data.preset !== "disc") out.bullet = preset.data;
-  const image = imageSchema.safeParse(bullet);
+  const image = bulletImageSchema.safeParse(bullet);
   if (image.success) out.bullet = image.data;
   if (size === "s" || size === "l") out.size = size;
   return out.bullet || out.size ? out : undefined;
@@ -131,7 +136,7 @@ export function sameBullet(
 // --- Rendering ----------------------------------------------------------------
 
 /** The box a bullet is drawn in, in ems of the text. */
-function boxEm(attrs: BulletListAttrs): number {
+export function bulletBoxEm(attrs: BulletListAttrs): number {
   const base =
     attrs.bullet?.kind === "image" ? attrs.bullet.scale / 100 : PRESET_BOX_EM;
   return +(base * SIZE_FACTOR[attrs.size ?? "m"]).toFixed(3);
@@ -153,7 +158,7 @@ export function bulletListProps(
 ): BulletListProps {
   if (!attrs?.bullet && !attrs?.size) return {};
   const bullet = attrs.bullet ?? DISC;
-  const box = `${boxEm(attrs)}em`;
+  const box = `${bulletBoxEm(attrs)}em`;
   if (bullet.kind === "image") {
     const url = image(bullet.imageId)?.url;
     if (!url) return {};
@@ -179,3 +184,25 @@ export const fromMap =
   (images?: ImageMap) =>
   (imageId: string): ResolvedImage | undefined =>
     images?.[imageId];
+
+/**
+ * A cover Story's marker (#322): the list's own artwork and box (as a bare
+ * number of ems, which the cover's CSS scales by the line it leads), but an
+ * image whose picture can't be found falls back to the disc, not to nothing.
+ */
+export function storyMarkerProps(
+  bullet: ListBullet,
+  size: BulletSize | undefined,
+  image: (imageId: string) => ResolvedImage | undefined,
+): BulletListProps {
+  const found = bullet.kind === "preset" || image(bullet.imageId)?.url;
+  const attrs = { bullet: found ? bullet : DISC, size };
+  const props = bulletListProps(attrs, image);
+  return {
+    ...props,
+    style: {
+      ...props.style,
+      "--bullet-box-em": bulletBoxEm(attrs),
+    } as CSSProperties,
+  };
+}

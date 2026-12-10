@@ -12,6 +12,7 @@ import { freeWords } from "@/lib/cover-free";
 import { richTextToPlain } from "@/lib/rich-text-doc";
 import type { AssistantIssue } from "./issue-context";
 import { clip, shape } from "./projection-text";
+import { markerText } from "./cover-marker";
 
 const q = (s: string) => `"${s.replace(/\n/g, " / ")}"`;
 const isBackground = (b: Block) =>
@@ -65,7 +66,7 @@ function element(el: CoverElement, ctx: AssistantIssue): string {
     return `    ${i + 1}. ${link}${it.title ? ` as ${q(it.title)}` : ""}${it.description ? ` — ${q(it.description)}` : ""}`;
   });
   return [
-    `${head} story${el.title ? ` ${q(el.title)}` : ""} · ${el.headlineSize}${font} · page numbers ${el.showPageNumbers ? "shown" : "hidden"} · ${where(el.placement)}`,
+    `${head} story${el.title ? ` ${q(el.title)}` : ""} · ${el.headlineSize}${font} · page numbers ${el.showPageNumbers ? "shown" : "hidden"}${markerText(el, ctx.bullets ?? [])} · ${where(el.placement)}`,
     ...items,
   ].join("\n");
 }
@@ -101,6 +102,13 @@ export function coverView(
           .map((s) => `[${s.id}] p${s.pageNo} ${q(s.title)}`)
           .join("; ") || "none yet"
       }`,
+    );
+  if (ctx.coverTools && ctx.bullets?.length)
+    lines.push(
+      `Bullet pictures a story's marker can use: ${ctx.bullets
+        .slice(0, 20)
+        .map((b) => q(b.name))
+        .join(", ")}`,
     );
   if (style)
     lines.push(

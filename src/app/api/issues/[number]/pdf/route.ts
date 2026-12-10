@@ -124,8 +124,9 @@ const themeSchema = z
 // v26: two-column text bands (content v12).
 // v27: custom list bullets — presets and library images (content v13).
 // v28: a cover can turn off its title's lines + diamond rule (#323).
-// v29: unlocked cover items at their own spot (content v14).
-const RENDER_VERSION = 29;
+// v29: optional markers beside a cover Story's entries (#322).
+// v30: unlocked cover items at their own spot (content v14).
+const RENDER_VERSION = 30;
 
 // Percent-encode for an RFC 8187 ext-value (the `filename*=UTF-8''…` form).
 // Only attr-char may appear bare there: ALPHA / DIGIT / "!" / "#" / "$" / "&" /

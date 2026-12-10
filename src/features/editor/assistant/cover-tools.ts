@@ -28,6 +28,8 @@ import {
 import type { EditMeasurer } from "./page-report";
 import type { FreeBox } from "@/lib/cover-free";
 import { lockBox, placeChange, placedWords, spotOf } from "./cover-place";
+import { markStory, withMarker, type MarkerPicture } from "./cover-marker";
+import { findItem, targetCover, type Item } from "./cover-find";
 
 // The assistant's cover edits (#313), lifted from the spike's cover-tools.ts:
 // a background, a masthead, stories linked to real headings, issue details and
@@ -47,6 +49,8 @@ export type CoverContext = {
   /** Photos uploaded to this issue: the only ones a background can use. */
   photos: ReadonlySet<string>;
   logos: readonly { id: string; name: string; imageId: string }[];
+  /** The bullet library, for a story's marker (#322). */
+  bullets?: readonly MarkerPicture[];
   measure: EditMeasurer;
   /** The run's cover, pinned by its first compose call (the page's id). */
   pin: { id?: string };
@@ -58,51 +62,6 @@ const compact = <T extends object>(o: T) =>
   Object.fromEntries(
     Object.entries(o).filter(([, v]) => v !== undefined),
   ) as Partial<T>;
-
-/** The cover the compose tools edit: the one open now, else the front cover,
- *  then that one for the rest of the run, wherever the author turns to. */
-function targetCover(ctx: CoverContext): number {
-  const pinned = ctx.pages.findIndex((p) => p.id === ctx.pin.id && p.cover);
-  const at =
-    pinned !== -1
-      ? pinned
-      : ctx.pages[ctx.curPage]?.cover
-        ? ctx.curPage
-        : ctx.pages[0]?.cover
-          ? 0
-          : refuse(
-              "neither the page open now nor page 1 is a cover, and only the author can make one",
-            );
-  ctx.pin.id = ctx.pages[at]!.id;
-  return at;
-}
-
-type Item =
-  | { kind: "element"; el: CoverElement; index: number }
-  | { kind: "block"; block: Block; index: number };
-
-/** An item by id on any cover; one on an interior page is refused. */
-function findItem(pages: Page[], id: string): { pageIdx: number; item: Item } {
-  for (const [pageIdx, page] of pages.entries()) {
-    const el = (page.coverElements ?? []).findIndex((e) => e.id === id);
-    const b = page.blocks.findIndex((x) => x.id === id);
-    if (el === -1 && b === -1) continue;
-    if (!page.cover)
-      refuse(
-        `[${id}] is on page ${pageIdx + 1}, which isn't a cover; cover tools only edit covers, so use the page tools for it`,
-      );
-    return {
-      pageIdx,
-      item:
-        el !== -1
-          ? { kind: "element", el: page.coverElements![el]!, index: el }
-          : { kind: "block", block: page.blocks[b]!, index: b },
-    };
-  }
-  return refuse(
-    `no cover item has id "${id}"; use an id from the projection's cover section`,
-  );
-}
 
 /** The order after everything already on the cover. */
 const nextOrder = (page: Page) =>
@@ -290,8 +249,7 @@ function compose(
       }
       const el = makeCoverElement("story");
       const next = addElement(page, {
-        ...el,
-        type: "story",
+        ...withMarker(el, a, ctx.bullets ?? []),
         title: a.title ?? "",
         headlineSize: a.headlineSize ?? "list",
         showPageNumbers: a.showPageNumbers ?? a.items.some((i) => i.headingId),
@@ -382,6 +340,7 @@ function itemEdit(
   pages: Page[],
   name: AiCoverToolName,
   input: unknown,
+  bullets: readonly MarkerPicture[] = [],
   box?: FreeBox,
 ): {
   pageIdx: number;
@@ -436,10 +395,15 @@ function itemEdit(
   const kept = a.text && hasWordColour(placement.richText);
   return {
     pageIdx,
-    page: withPlacement(page, item, (p) => ({
-      ...p,
-      appearance: { ...p.appearance, ...paint },
-    })),
+    page: markStory(
+      withPlacement(page, item, (p) => ({
+        ...p,
+        appearance: { ...p.appearance, ...paint },
+      })),
+      a.id,
+      a,
+      bullets,
+    ),
     text: kept
       ? "Styled it, but some of its words have their own colour, set by the author, and keep it."
       : "Styled it.",
@@ -464,7 +428,13 @@ export async function applyCoverTool(
     spot?: EditResult["spot"];
     added?: string;
   } = ITEM_TOOLS.has(name)
-    ? itemEdit(ctx.pages, name, input, await lockBox(ctx, name, input))
+    ? itemEdit(
+        ctx.pages,
+        name,
+        input,
+        ctx.bullets,
+        await lockBox(ctx, name, input),
+      )
     : (() => {
         const pageIdx = targetCover(ctx);
         return { pageIdx, ...compose(ctx, name, input, ctx.pages[pageIdx]!) };

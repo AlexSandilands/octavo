@@ -1,6 +1,7 @@
 import type { BulletListAttrs } from "@/lib/bullets";
 import type { Page, TextSize } from "@/lib/blocks";
 import type { PageFill } from "./page-fill";
+import type { MarkerPicture } from "./cover-marker";
 
 // Everything the projection reads about the issue being edited (#309). Plain
 // data, no DOM, so the projection stays pure and checkable in a script.
@@ -17,6 +18,8 @@ export type AssistantIssue = {
   /** Photos uploaded to this issue, placed or not (`images.issue_id`). */
   uploads: string[];
   logos: { id: string; name: string; imageId: string }[];
+  /** The bullet library, for a cover story's marker (#322); absent, none. */
+  bullets?: MarkerPicture[];
   sponsorNames: string[];
   /** The size new text starts at (the magazine setting); absent reads M. */
   defaultTextSize?: TextSize;

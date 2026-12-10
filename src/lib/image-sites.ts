@@ -14,6 +14,7 @@ type ImageBlock = Extract<Block, { type: "image" }>;
 type MontageBlock = Extract<Block, { type: "montage" }>;
 type VideoBlock = Extract<Block, { type: "video" }>;
 type LogoElement = Extract<CoverElement, { type: "logo" }>;
+type StoryElement = Extract<CoverElement, { type: "story" }>;
 type ImageBullet = Extract<ListBullet, { kind: "image" }>;
 
 export type ImageSite =
@@ -21,7 +22,8 @@ export type ImageSite =
   | { kind: "slide"; block: MontageBlock; item: MontageItem }
   | { kind: "poster"; block: VideoBlock }
   | { kind: "coverLogo"; element: LogoElement }
-  | { kind: "bullet"; list: BulletList; bullet: ImageBullet };
+  | { kind: "bullet"; list: BulletList; bullet: ImageBullet }
+  | { kind: "storyBullet"; element: StoryElement; bullet: ImageBullet };
 
 export function* imageSites(
   content: Pick<IssueContent, "pages">,
@@ -29,6 +31,8 @@ export function* imageSites(
   for (const page of content.pages) {
     for (const element of page.coverElements ?? []) {
       if (element.type === "logo") yield { kind: "coverLogo", element };
+      if (element.type === "story" && element.bullet?.kind === "image")
+        yield { kind: "storyBullet", element, bullet: element.bullet };
     }
     for (const block of page.blocks) {
       if (block.type === "image") yield { kind: "block", block };
@@ -64,6 +68,7 @@ export function siteImageId(site: ImageSite): string | undefined {
     case "coverLogo":
       return site.element.imageId;
     case "bullet":
+    case "storyBullet":
       return site.bullet.imageId;
   }
 }
