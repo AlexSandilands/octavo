@@ -99,6 +99,28 @@ ok(
   "a one-item Story is marked too, on its first line",
 );
 
+// In the editor an empty headline still shows its field; the marker leads the
+// description, as the reader does, rather than the blank headline.
+const editing = renderToStaticMarkup(
+  createElement(CoverElementView, {
+    element: {
+      ...plain,
+      items: [{ ...makeCoverStory(), title: "", description: "Only words." }],
+      bullet: { kind: "preset", preset: "dash" },
+    },
+    images,
+    editing: true,
+    renderText: (field: string) => createElement("span", null, field),
+  }),
+);
+ok(
+  /class="cover-story-description" data-marker-lead="editor"|data-marker-lead="editor"[^>]*class="cover-story-description"/.test(
+    editing,
+  ) &&
+    !/data-marker-lead="editor"[^>]*class="cover-story-headline"/.test(editing),
+  "the editor leads the description when the headline is empty",
+);
+
 heading("image sites");
 const pageWith = (el: Story) => ({
   version: 13,
