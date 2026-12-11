@@ -8,6 +8,7 @@ import {
   type CoverElement,
   type CoverPlacement,
 } from "@/lib/cover-elements";
+import { freeWords } from "@/lib/cover-free";
 import { richTextToPlain } from "@/lib/rich-text-doc";
 import type { AssistantIssue } from "./issue-context";
 import { clip, shape } from "./projection-text";
@@ -27,7 +28,8 @@ function paint(a?: CoverAppearance): string {
 
 function where(p?: CoverPlacement): string {
   if (!p) return "default place";
-  return `${p.row} ${p.column}, ${p.width}, align ${p.align}${p.textSize ? `, ${p.textSize} type` : ""}${p.order !== undefined ? `, order ${p.order}` : ""}${paint(p.appearance)}`;
+  const at = p.free ? freeWords(p.free) : `${p.row} ${p.column}`;
+  return `${at}, ${p.width}, align ${p.align}${p.textSize ? `, ${p.textSize} type` : ""}${p.order !== undefined ? `, order ${p.order}` : ""}${paint(p.appearance)}`;
 }
 
 function lettering(p?: CoverPlacement): string {
@@ -110,7 +112,7 @@ export function coverView(
     );
   if (style)
     lines.push(
-      "Cover grid: column left|center|right × row top|center|bottom; width narrow|medium|wide; align left|center|right; text size small|normal|large|xlarge.",
+      "Cover grid: column left|center|right × row top|center|bottom; width narrow|medium|wide; align left|center|right; text size small|normal|large|xlarge. Or unlocked at x/y: the item's top-left corner in % of the page inside its margins.",
       "Colours: paper, ink, green, blue, sage, stone, or any #rrggbb.",
     );
   return lines.join("\n");

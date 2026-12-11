@@ -15,6 +15,13 @@ import { CoverElementView } from "@/features/blocks/cover-element-view";
 import { CoverItemTools } from "./cover-item-tools";
 import { CoverTextToolbar } from "./cover-text-toolbar";
 import { CoverAskBar } from "./cover-ask-bar";
+import {
+  FREE_HANDLE,
+  focusHandleSoon,
+  lockAtRest,
+  unlockAtRest,
+  useCoverFreeDrag,
+} from "./cover-free-drag";
 import type { SendResult } from "./assistant/use-assistant-chat";
 
 export function EditorCoverElement({
@@ -51,15 +58,20 @@ export function EditorCoverElement({
   /** The assistant's Ask on this item (#311, #313), when it's offered. */
   onAsk?: (text: string) => Promise<SendResult>;
 }) {
+  const free = Boolean(element.placement.free);
   const { setNodeRef, setActivatorNodeRef, attributes, listeners, isDragging } =
-    useCoverSortable(element.id, true);
-  const ring = isDragging
-    ? ""
-    : hinted
-      ? "ring-warn ring-2 ring-offset-4 ring-offset-page"
-      : selected
-        ? "ring-accent ring-2 ring-offset-4 ring-offset-page"
-        : "hover:ring-hair hover:ring-2 hover:ring-offset-4 hover:ring-offset-page";
+    useCoverSortable(element.id, true, free);
+  const place = (placement: CoverElement["placement"]) =>
+    onUpdate({ ...element, placement });
+  const freeDrag = useCoverFreeDrag(element.id, element.placement, place);
+  const ring =
+    isDragging || freeDrag.dragging
+      ? ""
+      : hinted
+        ? "ring-warn ring-2 ring-offset-4 ring-offset-page"
+        : selected
+          ? "ring-accent ring-2 ring-offset-4 ring-offset-page"
+          : "hover:ring-hair hover:ring-2 hover:ring-offset-4 hover:ring-offset-page";
   return (
     <div
       ref={setNodeRef}
@@ -73,7 +85,11 @@ export function EditorCoverElement({
         role="button"
         tabIndex={0}
         aria-label={`Edit ${coverElementName(element, sources)}`}
-        className="cursor-pointer"
+        className={
+          free && element.type === "logo" ? "cursor-move" : "cursor-pointer"
+        }
+        // A logo has no words to click into: its whole face drags it once unlocked.
+        {...(element.type === "logo" ? freeDrag.pointer : {})}
         onClick={(e) => {
           e.stopPropagation();
           onSelect();
@@ -123,8 +139,18 @@ export function EditorCoverElement({
         ) : (
           onAsk && <CoverAskBar onAsk={onAsk} />
         ))}
+      {freeDrag.overlay}
       <CoverItemTools
         selected={selected}
+        free={free}
+        onLock={() => {
+          place(
+            free
+              ? lockAtRest(element.id, element.placement)
+              : unlockAtRest(element.id, element.placement),
+          );
+          focusHandleSoon(element.id);
+        }}
         onMove={onMove}
         onLayer={(dir) =>
           onUpdate({
@@ -137,12 +163,11 @@ export function EditorCoverElement({
           <button
             type="button"
             ref={setActivatorNodeRef}
-            {...attributes}
-            {...listeners}
-            aria-label="Drag to reorder"
-            title="Drag to reorder"
+            {...(free ? freeDrag.handlers : { ...attributes, ...listeners })}
+            aria-label={free ? FREE_HANDLE : "Drag to reorder"}
+            title={free ? FREE_HANDLE : "Drag to reorder"}
             onClick={(e) => e.stopPropagation()}
-            className={`border-hair-warm text-muted absolute top-1/2 -left-9 z-20 flex h-7 w-6 -translate-y-1/2 cursor-grab touch-none items-center justify-center rounded-[5px] border bg-white transition-opacity active:cursor-grabbing ${selected ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"}`}
+            className={`border-hair-warm text-muted absolute top-1/2 -left-9 z-20 flex h-7 w-6 -translate-y-1/2 touch-none items-center justify-center rounded-[5px] border bg-white transition-opacity ${free ? "cursor-move" : "cursor-grab active:cursor-grabbing"} ${selected ? "opacity-100" : "opacity-0 group-hover:opacity-100 focus-visible:opacity-100"}`}
           >
             <Icon name="grip" size={15} />
           </button>

@@ -8,7 +8,11 @@ import {
   coverPanelShapeSchema,
   coverShadowSchema,
 } from "./cover-appearance";
-import { COVER_HEADLINE_SIZES } from "./cover-elements";
+import {
+  COVER_FREE_MAX,
+  COVER_FREE_MIN,
+  COVER_HEADLINE_SIZES,
+} from "./cover-elements";
 import { BULLET_SIZES } from "./bullets";
 
 const id = z
@@ -130,14 +134,46 @@ export const aiCoverToolSchemas = {
   place_cover_item: z
     .object({
       id,
-      column: z.enum(["left", "center", "right"]).describe("Column."),
-      row: z.enum(["top", "center", "bottom"]).describe("Row."),
+      column: z
+        .enum(["left", "center", "right"])
+        .describe("Grid column; with row, a cell (locks an unlocked item).")
+        .optional(),
+      row: z
+        .enum(["top", "center", "bottom"])
+        .describe("Grid row; with column, a cell (locks an unlocked item).")
+        .optional(),
+      x: z
+        .number()
+        .min(COVER_FREE_MIN)
+        .max(COVER_FREE_MAX)
+        .describe(
+          "Unlock the item: its left edge, in % across the page inside its margins (0 = left margin, 100 = right). Give with y, instead of a cell.",
+        )
+        .optional(),
+      y: z
+        .number()
+        .min(COVER_FREE_MIN)
+        .max(COVER_FREE_MAX)
+        .describe(
+          "Unlock the item: its top edge, in % down the page inside its margins (0 = top margin, 100 = bottom). Give with x.",
+        )
+        .optional(),
+      lock: z
+        .boolean()
+        .describe(
+          "true: lock an unlocked item back onto the grid, in the cell nearest where it sits (or the column/row given).",
+        )
+        .optional(),
       width: z
         .enum(["narrow", "medium", "wide"])
         .describe(
-          "A share of the whole page's width: narrow about a third, medium just under half, wide all of it (nothing fits beside it in its row).",
-        ),
-      align: z.enum(["left", "center", "right"]).describe("Text alignment."),
+          "A share of the whole page's width: narrow about a third, medium just under half, wide all of it (nothing fits beside it in its row). Omit to keep.",
+        )
+        .optional(),
+      align: z
+        .enum(["left", "center", "right"])
+        .describe("Text alignment. Omit to keep.")
+        .optional(),
       textSize: z
         .enum(["small", "normal", "large", "xlarge"])
         .describe("Type scale.")
@@ -201,7 +237,7 @@ export const aiCoverToolDescriptions: Record<AiCoverToolName, string> = {
   remove_cover_item:
     "Remove a cover item (story, details, logo, masthead or other cover block).",
   place_cover_item:
-    "Place a cover item on the cover's 3×3 grid: column left|center|right, row top|center|bottom, width narrow|medium|wide, text align left|center|right. Width is a share of the whole page: a wide item fills its row; two medium items fit side by side in the left and right columns, but a medium or wide item in the center column reaches into both sides. Items in the same cell stack top to bottom in `order`. textSize scales its type.",
+    "Place a cover item on the cover's 3×3 grid: column left|center|right, row top|center|bottom, width narrow|medium|wide, text align left|center|right. Width is a share of the whole page: a wide item fills its row; two medium items fit side by side in the left and right columns, but a medium or wide item in the center column reaches into both sides. Items in the same cell stack top to bottom in `order`. textSize scales its type. Or unlock it and set it exactly where it belongs with x and y (its top-left corner, in % of the page inside its margins) — for even spacing or a spot between cells; the cover map gives every item's measured box in the same terms. A cell, or lock: true, puts an unlocked item back on the grid.",
   style_cover_item:
     "Style a cover item: its text colour, a panel behind it (panelShape block = a box, text = hugging each line) and the panel's colour, and a text shadow and its colour; on a story, the marker beside each line (none to remove it).",
   style_cover_page:

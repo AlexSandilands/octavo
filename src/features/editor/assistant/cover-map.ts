@@ -91,7 +91,9 @@ export function coverMapText(page: Page, layout: CoverLayout): string {
   const lines = layout.boxes.map((b) => {
     const item = items.find((i) => i.id === b.id);
     const p = item && placementOf(item, page);
-    const at = p ? ` (${p.row} ${p.column}, ${p.width})` : "";
+    const at = p
+      ? ` (${p.free ? "unlocked" : `${p.row} ${p.column}`}, ${p.width})`
+      : "";
     return `${named(b.id)}${at}: across ${pct(b.x0)}–${pct(b.x1)}%, down ${pct(b.y0)}–${pct(b.y1)}%`;
   });
   const clear = clearCells(layout.boxes).map(cellName);
@@ -147,8 +149,11 @@ export function clearSpotFor(
   if (!item || !box || !("placement" in item)) return null;
   const others = layout.boxes.filter((b) => b.id !== id);
   if (!others.some((b) => intersects(b, box))) return null;
+  // An unlocked item holds no cell; its box still counts below.
   const taken = new Set(
-    items.filter((i) => i.id !== id).map((i) => cellName(placementOf(i, page))),
+    items
+      .filter((i) => i.id !== id && !placementOf(i, page).free)
+      .map((i) => cellName(placementOf(i, page))),
   );
   const w = box.x1 - box.x0;
   const h = box.y1 - box.y0;

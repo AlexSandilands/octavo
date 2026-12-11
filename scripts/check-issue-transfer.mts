@@ -59,6 +59,8 @@ function everyUse(): IssueContent {
               width: "medium",
               align: "right",
               offset: 0,
+              // Unlocked (content v14): the spot travels with the issue.
+              free: { x: 62.5, y: 80 },
             },
             logoId: "logo-1",
             imageId: "img-logo",
@@ -333,6 +335,10 @@ heading("images are resolved per use, not by one global swap");
       element.logoId === "dest-logo" &&
       element.imageId === "dest-image",
     "a matched cover logo takes the destination logo and its image",
+  );
+  ok(
+    element.placement.free?.x === 62.5 && element.placement.free.y === 80,
+    "an unlocked cover item keeps its free spot (content v14)",
   );
   const block = page[1]!.blocks[0]!;
   ok(

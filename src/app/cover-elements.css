@@ -38,6 +38,29 @@
   /* Overlapping items stack by their layer; unset layers keep source order. */
   z-index: var(--cover-layer, auto);
 }
+.cover-positioned[data-free="true"] {
+  /* Unlocked (v14): its own spot over the grid, out of the anchor stacks. */
+  position: absolute;
+  left: var(--cover-x);
+  top: var(--cover-y);
+}
+.cover-snap-guide {
+  /* The editor's snap lines while an unlocked item is dragged, into the margin. */
+  position: absolute;
+  z-index: 60;
+  pointer-events: none;
+  background: var(--color-accent);
+}
+.cover-snap-guide[data-cover-guide="x"] {
+  top: -40px;
+  bottom: -40px;
+  width: calc(1px / var(--page-scale, 1));
+}
+.cover-snap-guide[data-cover-guide="y"] {
+  left: -40px;
+  right: -40px;
+  height: calc(1px / var(--page-scale, 1));
+}
 .cover-positioned[data-width="narrow"] {
   width: 31%;
 }

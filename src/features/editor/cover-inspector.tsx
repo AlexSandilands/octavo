@@ -111,6 +111,7 @@ export function CoverInspector({
           {page.cover ? (
             <InspectorSection title="Placement" collapsible={band}>
               <CoverPlacementControls
+                itemId={selected.id}
                 value={placement}
                 variant={element?.type === "logo" ? "logo" : "text"}
                 onChange={updatePlacement}

@@ -23,6 +23,7 @@ import type { PageRead } from "./projection";
 import { clip } from "./projection-text";
 import { markRead, markWritten, unseenText, type SeenText } from "./seen-text";
 import { formatPages } from "./page-numbers";
+import { sameSpot } from "./cover-place";
 export { formatPages };
 
 // Runs the model's editing tools against the editor's state (#310). Every call
@@ -102,15 +103,14 @@ function trackStall(
   return { ...s, blocks: new Set(s.blocks).add(blockId) };
 }
 
-/** A cover item placed: back on a spot it had is a flip-flop; the same spot
- *  (a text size or order changed) isn't a move at all. */
+/** A cover item placed: back on a spot it had (a free one within 2%) is a flip-flop; the same spot isn't a move. */
 function placed(
   run: RunState,
   { id, from, to }: { id: string; from: string; to: string },
 ) {
   const seen = run.spots.get(id) ?? [from];
-  if (to === seen.at(-1)) return;
-  if (seen.includes(to)) run.flipped = true;
+  if (sameSpot(to, seen.at(-1)!)) return;
+  if (seen.some((s) => sameSpot(s, to))) run.flipped = true;
   run.spots.set(id, [...seen, to]);
 }
 

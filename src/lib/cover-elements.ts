@@ -31,6 +31,13 @@ export const DEFAULT_COVER_OVERLAY: CoverOverlay = {
   position: "center",
 };
 export const COVER_LAYER_MAX = 20;
+/** An unlocked item's top-left corner, in % of the cover grid (the page inside
+ *  its margins); a little past either edge so it can reach into the margin. */
+export const COVER_FREE_MIN = -10;
+export const COVER_FREE_MAX = 100;
+const freeAxis = z.number().min(COVER_FREE_MIN).max(COVER_FREE_MAX);
+export const coverFreeSchema = z.object({ x: freeAxis, y: freeAxis });
+export type CoverFree = z.infer<typeof coverFreeSchema>;
 export const coverPlacementSchema = z.object({
   column: z.enum(["left", "center", "right"]),
   row: z.enum(["top", "center", "bottom"]),
@@ -44,6 +51,8 @@ export const coverPlacementSchema = z.object({
   order: z.number().int().min(0).max(10000).optional(),
   // Stacking when items overlap: higher prints in front. 0 when unset.
   layer: z.number().int().min(-COVER_LAYER_MAX).max(COVER_LAYER_MAX).optional(),
+  // Unlocked (content v14): set here instead of in its row/column cell.
+  free: coverFreeSchema.optional(),
 });
 export type CoverPlacement = z.infer<typeof coverPlacementSchema>;
 export function coverTextScale(placement?: CoverPlacement): number {

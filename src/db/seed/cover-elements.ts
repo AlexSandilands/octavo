@@ -186,7 +186,11 @@ export function withCoverElements(
       imageId: img[logo.imageKey],
       alt: logo.name,
       size: 64,
-      placement: placement({ row: "center", offset: -30 }),
+      // Regatta's burgee is unlocked (content v14): set at its own spot.
+      placement:
+        design.name === "regatta"
+          ? placement({ row: "center", free: { x: 0, y: 36 } })
+          : placement({ row: "center", offset: -30 }),
     },
     {
       id: id(),
