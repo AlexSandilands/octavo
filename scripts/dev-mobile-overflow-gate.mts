@@ -1,8 +1,8 @@
 // Dev-only: the phone reader never slides sideways (aboard #542). A temporary
 // issue of long unbroken text — form blanks, dates, addresses, a long heading,
 // caption and sponsor name — is read at 320 and 390px, at the default and the
-// largest text: nothing passes the phone's width, and each blank keeps to one
-// line without loosening the lines around it. The flipbook and the print page
+// largest text: nothing passes the phone's width, and each body-text blank keeps to
+// one line without loosening the lines around it. The flipbook and the print page
 // still get plain underscores.
 //
 // Measures text rectangles against the width the phone was given: the reader
@@ -234,11 +234,18 @@ try {
 
       const over = await spills(page, width);
       ok(!over.length, `no text passes the phone's width ${over.join(" | ")}`);
-      const slid = await page.evaluate(() => {
-        window.scrollTo(200, 400);
-        return window.scrollX;
+      // An emulated phone widens innerWidth to fit what sticks out, so put
+      // something too wide on the page and see that the clip holds it.
+      const held = await page.evaluate(async () => {
+        const wide = document.createElement("div");
+        wide.style.cssText = "width: 900px; height: 1px";
+        document.querySelector("article")!.append(wide);
+        await new Promise((r) => setTimeout(r, 200));
+        const { innerWidth } = window;
+        wide.remove();
+        return innerWidth;
       });
-      ok(slid === 0, "the page won't scroll sideways");
+      ok(held === width, `the page stays ${held}px wide around a wide item`);
 
       const blanks = await page.locator(".form-blank").evaluateAll((els) =>
         els.map((el) => {
