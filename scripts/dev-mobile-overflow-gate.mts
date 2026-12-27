@@ -259,7 +259,7 @@ try {
         blanks.every(
           (b) => b.rows === 1 && Math.abs(b.lines - 1) < 0.05 && b.inside,
         ),
-        "each blank is one line inside the column",
+        `each blank is one line inside the column (${blanks.map((b) => `${b.rows}×${b.lines.toFixed(2)}`).join(", ")})`,
       );
       ok(
         blanks.every(
