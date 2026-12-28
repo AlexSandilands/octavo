@@ -264,6 +264,16 @@ body {
 .rich-text u {
   text-decoration: underline;
 }
+/* A form blank in the phone reader (rich-text.tsx `trimBlanks`): one line, cut
+   at the column's edge. */
+.rich-text .form-blank {
+  display: inline-block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  overflow-wrap: normal;
+  vertical-align: bottom;
+}
 
 /* The Tiptap editing surface: no focus box (the block's ring is the indicator),
    and a stable minimum height so an empty paragraph stays clickable. */

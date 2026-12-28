@@ -144,8 +144,10 @@ export function MobileReader({
       (b.level ?? "main") !== "paragraph",
   );
 
+  // Long unbroken text (a web address, a big heading) wraps rather than widening
+  // the page, and the clip keeps anything else from letting it slide sideways.
   return (
-    <div className="bg-page relative flex min-h-screen flex-col">
+    <div className="bg-page relative flex min-h-screen flex-col overflow-x-clip [overflow-wrap:anywhere]">
       <header
         style={{ height: HEADER_HEIGHT }}
         className="border-line-soft bg-page flex flex-none items-center justify-between border-b px-4"
